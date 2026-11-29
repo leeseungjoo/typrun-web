@@ -30,6 +30,7 @@ export default function ContactModal({ onClose, defaultKind = 'inquiry' }: Conta
     { value: 'inquiry', label: t('widgets.contactKindInquiry') },
     { value: 'bug', label: t('widgets.contactKindBug') },
     { value: 'collab', label: t('widgets.contactKindCollab') },
+    { value: 'rental', label: t('widgets.contactKindRental') },
   ];
   const [kind, setKind] = useState<ContactForm['kind']>(defaultKind);
   const [name, setName] = useState('');
@@ -114,12 +115,13 @@ export default function ContactModal({ onClose, defaultKind = 'inquiry' }: Conta
           </div>
         ) : (
           <>
-            <div className="flex gap-2 mb-3">
+            {/* 종류가 넷이라 좁은 화면에서는 두 줄(2×2)로 — 한 줄이면 '콜라보·협업'이 꺾인다 */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
               {KINDS.map((k) => (
                 <button
                   key={k.value}
                   onClick={() => setKind(k.value)}
-                  className={`flex-1 py-2 rounded-lg text-sm font-semibold border transition ${
+                  className={`py-2 rounded-lg text-sm font-semibold border transition [word-break:keep-all] ${
                     kind === k.value
                       ? 'bg-violet-500/25 border-violet-400/60 text-violet-100'
                       : 'bg-white/5 border-white/10 text-white/60 hover:bg-white/10'
@@ -144,7 +146,8 @@ export default function ContactModal({ onClose, defaultKind = 'inquiry' }: Conta
                 value={company} onChange={(e) => setCompany(e.target.value)} maxLength={100}
               />
               <textarea
-                className="input w-full resize-none" rows={4} placeholder={t('widgets.contactMessagePlaceholder')}
+                className="input w-full resize-none" rows={4}
+                placeholder={kind === 'rental' ? t('widgets.contactRentalPlaceholder') : t('widgets.contactMessagePlaceholder')}
                 value={message} onChange={(e) => setMessage(e.target.value)} maxLength={2000}
               />
             </div>

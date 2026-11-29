@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 import { api } from '../api/client';
@@ -12,6 +12,8 @@ import DailyEntry from '../components/daily/DailyEntry';
 import RunnerScene from '../components/game/RunnerScene';
 import { KeyboardIcon, PlayIcon, TrophyIcon } from '../components/heist/HeistIcons';
 import '../components/heist/heistMenu.css';
+import '../components/heist/heistRental.css';
+import { RENTAL_PATH, rentalLinkState } from '../lib/rental';
 import { SITE_THEME } from '../lib/theme';
 import { sound } from '../lib/sound';
 import logo from '../assets/backgrounds/logo.png';
@@ -22,7 +24,9 @@ const TITLE_LOGO = { src: '/heist/ui/title_logo.webp', width: 1266, height: 522 
 
 export default function MainPage() {
   const nav = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // 행사·렌탈 입구는 한국어 화면에만(국내 행사만 받는다)
+  const isKorean = !i18n.language?.startsWith('en');
   const [season, setSeason] = useState<Season | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
   const { user, loading } = useAuth();
@@ -152,7 +156,23 @@ export default function MainPage() {
                 <span className="hm-badge">β</span>
               </button>
             )}
-            {loginPrompt && <p className="hm-main-note">{loginPrompt}</p>}
+            {/* 로그인 안내와 행사·렌탈 입구는 한 줄에 나란히 — 세로로 쌓으면 낮은 창에서 달리는 도둑을 가린다(좁으면 저절로 두 줄) */}
+            <div className="hm-main-notes-row">
+              {loginPrompt && <p className="hm-main-note">{loginPrompt}</p>}
+              {/* 행사·렌탈 입구 — 이 게임을 키오스크째 빌려 주는 안내(/kiosk). 푸터 링크만으로는 아무도 못 찾는다 */}
+              {isKorean && (
+                <Link
+                  to={RENTAL_PATH}
+                  state={rentalLinkState('main')}
+                  className="hm-rental-entry"
+                  onClick={() => sound.play('click')}
+                >
+                  <span className="hm-rental-entry-tag">{t('main.rentalTag')}</span>
+                  <span className="hm-rental-entry-text">{t('main.rentalEntry')}</span>
+                  <span className="hm-rental-entry-arrow" aria-hidden>→</span>
+                </Link>
+              )}
+            </div>
             {emailWarning}
           </div>
 

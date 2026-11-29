@@ -5,6 +5,7 @@ import { api } from '../api/client';
 import type { Category } from '../api/types';
 import { normalizeClassCode } from '../api/classroom';
 import { trackOnce } from '../lib/track';
+import { RENTAL_PATH, rentalLinkState } from '../lib/rental';
 
 // 선생님 소개 페이지 /kr/school — 교실 모드 안내 + 수업 만들기 진입 + 학생 코드 입장.
 // ⚠ scripts/prerender.mjs 의 'kr/school' 본문과 같은 내용을 유지할 것(콘텐츠 패리티 — 다르면 클로킹으로 보인다).
@@ -119,6 +120,19 @@ export default function SchoolPage() {
           {t('classroom.createClass')}
         </button>
       </div>
+
+      {/* 학교 축제·행사용 키오스크 렌탈 안내로 가는 입구 */}
+      <aside className="chalk-card p-4 mt-8">
+        <h2 className="font-bold [word-break:keep-all]">{t('classroom.festivalTitle')}</h2>
+        <p className="text-sm text-white/70 mt-1 leading-relaxed [word-break:keep-all]">{t('classroom.festivalBody')}</p>
+        <Link
+          to={RENTAL_PATH}
+          state={rentalLinkState('school')}
+          className="inline-block mt-2 text-sm font-bold text-amber-100 underline underline-offset-4 hover:text-white"
+        >
+          {t('classroom.festivalLink')}
+        </Link>
+      </aside>
     </div>
   );
 }

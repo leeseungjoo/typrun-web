@@ -26,6 +26,7 @@ import DrawPage from './pages/DrawPage';
 import PrivacyPage from './pages/PrivacyPage';
 import TermsPage from './pages/TermsPage';
 import SchoolPage from './pages/SchoolPage';
+import KioskPage from './pages/KioskPage';
 import ClassManagePage from './pages/ClassManagePage';
 import ClassJoinPage from './pages/ClassJoinPage';
 import ClassResultPage from './pages/ClassResultPage';
@@ -101,6 +102,8 @@ export default function App() {
         <Route path="/terms" element={<TermsPage />} />
         {/* 교실 모드 — 선생님 소개·수업 관리 / 학생 입장(비회원)·결과 / 전자칠판 반 랭킹 */}
         <Route path="/school" element={<SchoolPage />} />
+        {/* 행사·렌탈 소개 — 이 게임을 키오스크째 빌려 주는 안내 + 문의 */}
+        <Route path="/kiosk" element={<KioskPage />} />
         <Route path="/school/manage" element={<ClassManagePage />} />
         <Route path="/class/:code" element={<ClassJoinPage />} />
         <Route path="/class/:code/result" element={<ClassResultPage />} />

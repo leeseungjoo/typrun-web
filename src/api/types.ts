@@ -227,7 +227,7 @@ export interface BattleStatus {
 
 // 문의 / 오류신고 / 콜라보·협업
 export interface ContactForm {
-  kind: 'inquiry' | 'bug' | 'collab';
+  kind: 'inquiry' | 'bug' | 'collab' | 'rental'; // rental = 행사·렌탈(/kiosk 소개 페이지)
   name: string;
   contact: string;
   company?: string;

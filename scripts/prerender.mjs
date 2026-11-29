@@ -9,6 +9,7 @@
 //   dist/kr/test/index.html  /kr/test     (ko)
 //   dist/kr/league/19/index.html  /kr/league/19  (ko — 한글 타자연습 리그 착지 페이지, 단독)
 //   dist/kr/school/index.html     /kr/school     (ko — 선생님용 교실 모드 소개, React SchoolPage 와 같은 내용)
+//   dist/kr/kiosk/index.html      /kr/kiosk      (ko — 행사·렌탈 소개, React KioskPage 와 같은 내용)
 //   dist/kr/privacy/index.html, dist/kr/terms/index.html   (ko 법적 고지 — 신뢰 신호)
 //   dist/privacy/index.html, dist/terms/index.html         (실제 본문이 한국어이므로 /kr/* 로 canonical 통합)
 //   dist/app.html            사전 렌더 대상이 아닌 앱 라우트용 폴백 셸 (noindex, canonical 없음)
@@ -28,7 +29,7 @@ const BUILD_DATE = new Date().toISOString().slice(0, 10);
 const OG_IMAGE = { ko: `${ORIGIN}/og/typrun-heist-ko.jpg`, en: `${ORIGIN}/og/typrun-heist-en.jpg` };
 
 const OPERATOR_FOOTER_KO =
-  '<a href="/kr/school">선생님용 교실 모드</a> · ' +
+  '<a href="/kr/school">선생님용 교실 모드</a> · <a href="/kr/kiosk">행사·렌탈</a> · ' +
   '<a href="/kr/privacy">개인정보처리방침</a> · <a href="/kr/terms">이용약관</a> · ' +
   '운영사: Typ Run (<a href="https://kioskprogram.com" rel="noopener">kioskprogram.com</a>) · ' +
   '<a href="https://sayihello.com" rel="noopener">sayihello</a> · © 2026 Typ Run';
@@ -460,6 +461,84 @@ const PAGES = [
           <dt>수업 중에 기록을 멈출 수 있나요?</dt>
           <dd>반 랭킹 화면에서 수업 마치기를 누르면 더 이상 기록이 올라가지 않아요. 다시 열 수도 있어요.</dd>
         </dl>
+        <h2>학교 축제·행사에는 키오스크로</h2>
+        <p>타입런을 키오스크와 기계식 키보드째 빌려 드려요. 단어는 행사에 맞춰 바꿀 수 있어요.
+           <a href="/kr/kiosk">행사·렌탈 안내 보기 →</a></p>
+      </main>
+      <footer>${OPERATOR_FOOTER_KO}</footer>`,
+  },
+  {
+    // ⚠ React KioskPage(src/pages/KioskPage.tsx · i18n kiosk.*) 와 같은 내용을 유지할 것 — 패리티
+    out: 'kr/kiosk/index.html',
+    lang: 'ko',
+    canonical: `${ORIGIN}/kr/kiosk`,
+    hreflang: null,
+    priority: '0.7',
+    title: '타자게임 키오스크 렌탈 — 행사·팝업·축제 | 타입런',
+    description:
+      '타입런 타자게임을 키오스크와 기계식 키보드째 빌려 드립니다. 행사에 맞춘 단어, 현장 랭킹, 설치와 철수까지 한 번에 문의하세요.',
+    ogLocale: 'ko_KR',
+    jsonld: {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: '타자게임 키오스크 렌탈 — 행사·팝업·축제 | 타입런',
+      url: `${ORIGIN}/kr/kiosk`,
+      inLanguage: 'ko',
+      isPartOf: { '@type': 'WebSite', name: '타입런(TypRun)', url: `${ORIGIN}/kr` },
+      about: { '@type': 'Thing', name: '타자게임 키오스크 렌탈' },
+      provider: { '@type': 'Organization', name: '사랑공장', url: 'https://kioskprogram.com' },
+    },
+    body: `
+      <nav aria-label="주 메뉴">
+        <a href="/kr">홈</a>
+        <a href="/kr/league">게임 해 보기</a>
+        <a href="/kr/school">선생님용 교실 모드</a>
+      </nav>
+      <main>
+        <p>행사 · 팝업 · 학교 축제</p>
+        <h1>이 타자게임을 행사장에 그대로</h1>
+        <p>타입런을 키오스크와 기계식 키보드째 빌려 드립니다. 단어는 행사에 맞춰 바꾸고,
+           현장 랭킹은 화면에 바로 띄웁니다.</p>
+        <p>렌탈 문의는 이 페이지의 '렌탈 문의하기'로 날짜·장소·대수만 알려 주세요.
+           <a href="https://boinkxr.typrun.com" rel="noopener">렌탈 장비 보기</a></p>
+        <p>2026년 10월 서울 한남동 팝업스토어에서 타자게임 키오스크 2대를 12일 동안 운영했어요.</p>
+        <h2>진행은 3단계</h2>
+        <ol>
+          <li><h3>문의하기</h3>
+            <p>행사 날짜와 장소, 필요한 대수를 알려 주시면 견적서를 보내 드려요.</p></li>
+          <li><h3>단어 정하기</h3>
+            <p>브랜드 이름, 제품명, 노래 가사, 교육 용어처럼 행사에 맞는 단어로 게임을 채워요.</p></li>
+          <li><h3>설치하고 회수하기</h3>
+            <p>행사 전에 와서 설치하고, 끝나면 회수해 갑니다.</p></li>
+        </ol>
+        <h2>행사장에 잘 맞는 이유</h2>
+        <ul>
+          <li><h3>보는 대신 직접 칩니다</h3>
+            <p>참가자가 브랜드 이름과 문구를 손으로 직접 입력해요. 손으로 친 단어는 눈으로만 본 단어보다 기억에 남습니다.</p></li>
+          <li><h3>기계식 키보드와 현장 랭킹</h3>
+            <p>경쾌한 기계식 키보드로 치고, 점수는 현장 랭킹에 바로 올라가요. 랭킹은 날마다 새로 시작하게 할 수 있어요.</p></li>
+          <li><h3>직원이 붙어 있지 않아도</h3>
+            <p>한 판이 끝나거나 손을 떼면 대기 화면으로 돌아가고, 게임과 상관없는 키는 잠가 둡니다.</p></li>
+          <li><h3>장비부터 설치까지 한 곳에서</h3>
+            <p>타입런을 만든 사랑공장이 키오스크를 직접 제작해요. 겉면 래핑, 설치, 철수까지 한 번에 맡길 수 있어요.</p></li>
+        </ul>
+        <h2>이런 자리에 어울려요</h2>
+        <p>팝업스토어 · 박람회·전시 부스 · 학교 축제 · 사내 행사·교육 · 매장 프로모션</p>
+        <h2>자주 묻는 질문</h2>
+        <dl>
+          <dt>단어를 우리 것으로 바꿀 수 있나요?</dt>
+          <dd>네. 원하는 단어와 문장 목록을 주시면 그 단어로 게임이 진행돼요. 한글과 영어 모두 됩니다.</dd>
+          <dt>며칠부터 빌릴 수 있나요?</dt>
+          <dd>하루 행사부터 몇 주짜리 팝업까지 가능해요.</dd>
+          <dt>비용은 얼마인가요?</dt>
+          <dd>기간과 대수, 래핑 여부에 따라 달라져요. 문의 주시면 견적서로 안내해 드려요.</dd>
+          <dt>서울이 아니어도 되나요?</dt>
+          <dd>네. 다만 지역에 따라 운송비가 달라져요.</dd>
+          <dt>화면을 우리 브랜드 디자인으로 바꿀 수 있나요?</dt>
+          <dd>네. 로고와 색을 넣는 것부터 화면 전체를 새로 만드는 것까지 가능하고, 범위에 따라 따로 견적을 드려요.</dd>
+        </dl>
+        <h2>먼저 해 보고 정하세요</h2>
+        <p>지금 이 사이트에서 하는 게임이 그대로 들어갑니다. <a href="/kr/league">게임 해 보기</a></p>
       </main>
       <footer>${OPERATOR_FOOTER_KO}</footer>`,
   },

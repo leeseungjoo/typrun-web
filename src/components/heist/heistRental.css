@@ -1,0 +1,169 @@
+/* 행사·렌탈 — 메인의 진입 알약(.hm-rental-entry)과 소개 페이지(/kiosk, .hr-*).
+   색·재질은 heistMenu.css 의 변수(--hm-*)를 그대로 쓴다. */
+
+/* 메인 안내 줄 — 로그인 안내와 진입 알약을 나란히, 좁으면 두 줄 */
+.hm-main-notes-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.hm-main-notes-row:empty { display: none; }
+
+/* ── 메인 진입 알약 — '오늘의 도전'(호박색 테두리)보다 한 단계 조용하게 ── */
+.hm-rental-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 14px 4px 4px;
+  border-radius: 999px;
+  background: rgba(11, 16, 38, 0.78);
+  border: 1px solid rgba(243, 239, 217, 0.34);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+  font-weight: 700;
+  word-break: keep-all;
+  transition: background-color 120ms ease-out, transform 100ms ease-out;
+}
+.hm-rental-entry:hover { background: rgba(28, 37, 83, 0.94); transform: translateY(-1px); }
+.hm-rental-entry:active { transform: translateY(1px); }
+.hm-rental-entry:focus-visible { outline: 3px solid var(--hm-teal); outline-offset: 3px; }
+.hm-rental-entry-tag {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--hm-cream);
+  color: var(--hm-ink);
+  font-size: 12px;
+  font-weight: 900;
+}
+.hm-rental-entry-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-rental-entry-arrow { flex: none; opacity: 0.6; }
+
+/* ── 소개 페이지 머리 — 크림색 표(리그 카드·오늘의 도전과 같은 재질) ── */
+.hr-hero {
+  padding: clamp(22px, 4vw, 34px) clamp(20px, 4vw, 34px) clamp(20px, 3.4vw, 28px);
+  border-radius: 24px;
+  background: var(--hm-cream);
+  border: 3px solid var(--hm-ink);
+  box-shadow: 0 6px 0 var(--hm-cream-deep), 0 18px 30px rgba(0, 0, 0, 0.4);
+  color: var(--hm-ink);
+}
+.hr-kicker {
+  display: inline-block;
+  margin: 0;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--hm-amber);
+  color: var(--hm-ink);
+  font-size: 12px;
+  font-weight: 900;
+  word-break: keep-all;
+}
+.hr-title {
+  margin: 14px 0 0;
+  font-size: clamp(30px, 6.4vw, 50px);
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  word-break: keep-all;
+}
+.hr-sub {
+  margin: 12px 0 0;
+  max-width: 34em;
+  font-size: clamp(15px, 2.1vw, 17px);
+  font-weight: 600;
+  line-height: 1.6;
+  color: #3c4159;
+  word-break: keep-all;
+}
+.hr-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 22px;
+}
+.hr-hero-actions .hm-btn { padding-inline: 26px; }
+.hr-textlink {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--hm-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+  border-radius: 4px;
+}
+.hr-textlink:hover { color: var(--hm-crimson-deep); }
+.hr-textlink:focus-visible { outline: 3px solid var(--hm-teal); outline-offset: 3px; }
+.hr-proof {
+  margin: 20px 0 0;
+  padding-top: 14px;
+  border-top: 2px dashed rgba(11, 16, 38, 0.22);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--hm-muted);
+  word-break: keep-all;
+}
+
+/* ── 본문 ── */
+.hr-h2 {
+  margin: 0 0 12px;
+  font-size: clamp(20px, 3vw, 24px);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow: 0 3px 0 rgba(5, 7, 11, 0.6);
+  word-break: keep-all;
+}
+.hr-card { padding: 16px 18px; }
+.hr-card--lead { padding: 20px 22px; border-color: rgba(255, 176, 32, 0.55); }
+.hr-card--lead .hr-h3 { font-size: 19px; }
+.hr-h3 { margin: 0; font-size: 16px; font-weight: 800; color: #fff; word-break: keep-all; }
+.hr-body {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.76);
+  word-break: keep-all;
+}
+.hr-step-no {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  background: var(--hm-amber);
+  color: var(--hm-ink);
+  font-size: 15px;
+  font-weight: 900;
+}
+.hr-use {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(11, 16, 38, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.9);
+}
+.hr-bottom { padding: 22px; text-align: center; }
+.hr-bottom-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+@media (max-width: 480px) {
+  .hr-bottom-actions { grid-template-columns: minmax(0, 1fr); }
+  .hr-hero-actions .hm-btn { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-rental-entry { transition: none; }
+}
