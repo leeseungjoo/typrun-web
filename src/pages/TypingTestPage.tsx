@@ -1,20 +1,25 @@
 // 타자 테스트(monkeytype식) — 깔끔/즉시시작/무로그인. locale-aware(한글 타수 · 영문 WPM).
 // UI 문자열은 i18n(t), 콘텐츠 언어(한글/English) 토글은 별개. 콘텐츠 기본값은 UI 언어를 따른다.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
 import { useTypingTest } from '../hooks/useTypingTest';
 import { track } from '../lib/track';
 import { useAuth } from '../contexts/AuthContext';
-import { typingApi, type TypingSaveResponse } from '../api/typing';
+import { typingApi } from '../api/typing';
 import Segmented from '../components/typing/Segmented';
 import TypeStream from '../components/typing/TypeStream';
+import TypingCardModal from '../components/typing/TypingCardModal';
+import TypingResultCard, { type SaveState } from '../components/typing/TypingResultCard';
+import { startSocialLogin, type SocialProvider } from '../lib/socialLogin';
+import type { CardInput } from '../lib/typingCardModel';
+import { clearPendingTyping, peekPendingTyping, stashPendingTyping } from '../lib/typingPending';
+import { fromServerRecent, recordTypingPoint, summarizeTrend, type TrendSummary } from '../lib/typingTrend';
 import type { TestLocale, TestResult } from '../lib/typingTest/score';
 
-type SaveState = { saving: boolean; res?: TypingSaveResponse; err?: string };
-
 const DURATIONS = [15, 30, 60];
+/** 로그인하고 돌아올 자리 — 방금 친 기록을 되살려 저장한다(lib/typingPending) */
+const RETURN_PATH = '/test';
 
 export default function TypingTestPage() {
   const nav = useNavigate();
@@ -25,23 +30,25 @@ export default function TypingTestPage() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const test = useTypingTest(locale, duration);
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [saveState, setSaveState] = useState<SaveState>({ saving: false });
+  const [trend, setTrend] = useState<TrendSummary | null>(null);
+  // 로그인하러 다녀온 사이 붙들어 둔 결과 — 돌아오면 다시 보여 주고 계정에 저장한다
+  const [restored, setRestored] = useState<TestResult | null>(null);
+  const [finishedAt, setFinishedAt] = useState(() => new Date().toISOString());
+  const [cardInput, setCardInput] = useState<CardInput | null>(null);
   const savedResultRef = useRef<TestResult | null>(null);
+  const pendingCheckedRef = useRef(false);
+  // 지금 화면에 떠 있는 결과 — 저장 응답이 늦게 와도 다음 판의 화면을 덮어쓰지 않게 한다
+  const activeResultRef = useRef<TestResult | null>(null);
 
-  // 테스트 종료 시 결과 1회 저장(로그인 시). result 객체는 판마다 새로 생성 → ref 로 중복 방지.
-  useEffect(() => {
-    const r = test.result;
-    if (test.status !== 'done' || !r) return;
-    if (savedResultRef.current === r) return;
-    savedResultRef.current = r;
-    if (!user) {
-      setSaveState({ saving: false });
-      return;
-    }
+  // 계정에 저장하고, 저장된 뒤의 계정 기록으로 타수 변화를 그린다.
+  const saveToAccount = useCallback(async (r: TestResult) => {
+    activeResultRef.current = r;
     setSaveState({ saving: true });
-    typingApi
-      .saveResult({
+    setTrend(null);
+    try {
+      const res = await typingApi.saveResult({
         locale: r.locale,
         mode: r.durationSec,
         speed: r.speed,
@@ -52,10 +59,86 @@ export default function TypingTestPage() {
         incorrect_chars: r.chars.incorrect,
         extra_chars: r.chars.extra,
         missed_chars: r.chars.missed,
-      })
-      .then((res) => setSaveState({ saving: false, res }))
-      .catch((e) => setSaveState({ saving: false, err: String(e) }));
-  }, [test.status, test.result, user]);
+      });
+      // 저장됐으니 로그인하러 가며 붙들어 둔 결과는 이제 필요 없다
+      clearPendingTyping();
+      if (activeResultRef.current !== r) return;
+      setSaveState({ saving: false, res });
+    } catch (e) {
+      if (activeResultRef.current === r) setSaveState({ saving: false, err: String(e) });
+      return;
+    }
+    try {
+      const stats = await typingApi.myStats();
+      if (activeResultRef.current !== r) return;
+      setTrend(summarizeTrend(fromServerRecent(stats.recent), r.locale, r.durationSec));
+    } catch {
+      /* 변화 그래프만 못 그린다 — 기록은 저장됐다 */
+    }
+  }, []);
+
+  // 테스트가 끝나면 결과를 한 번만 처리한다. result 객체는 판마다 새로 생성 → ref 로 중복 방지.
+  //  · 회원: 계정에 저장 → 계정 기록으로 타수 변화
+  //  · 비회원: 이 브라우저 기록으로 타수 변화(로그인 버튼을 누르면 그때 결과를 붙들어 둔다)
+  useEffect(() => {
+    const r = test.result;
+    if (test.status !== 'done' || !r) return;
+    if (authLoading) return;
+    if (savedResultRef.current === r) return;
+    savedResultRef.current = r;
+    const at = new Date().toISOString();
+    setFinishedAt(at);
+    setRestored(null);
+    if (user) {
+      void saveToAccount(r);
+      return;
+    }
+    // 비회원 기록만 이 브라우저에 남긴다 — 회원 기록은 계정에 있고, 같은 PC 의 다른 사람 그래프에 섞이면 안 된다
+    const history = recordTypingPoint({ locale: r.locale, mode: r.durationSec, speed: r.speed, accuracy: r.accuracy, at });
+    activeResultRef.current = r;
+    setSaveState({ saving: false });
+    setTrend(summarizeTrend(history, r.locale, r.durationSec));
+  }, [test.status, test.result, user, authLoading, saveToAccount]);
+
+  // 로그인하고 돌아왔으면 붙들어 둔 결과를 되살려 계정에 저장한다(화면을 열 때 한 번만 본다).
+  // 저장에 실패하면 붙들어 둔 결과가 남아 있어 '다시 저장'이나 다음 방문 때 다시 시도된다.
+  useEffect(() => {
+    if (authLoading || !user || pendingCheckedRef.current) return;
+    pendingCheckedRef.current = true;
+    const pending = peekPendingTyping();
+    if (!pending) return;
+    setLocale(pending.result.locale);
+    setDuration(pending.result.durationSec);
+    setFinishedAt(pending.finishedAt);
+    setRestored(pending.result);
+    void saveToAccount(pending.result);
+  }, [authLoading, user, saveToAccount]);
+
+  // 화면에 보여 줄 결과 — 방금 끝난 판, 없으면 로그인 뒤 되살린 결과(새 판을 시작하기 전까지)
+  const shownResult = test.status === 'done' && test.result ? test.result : test.status === 'idle' ? restored : null;
+
+  const clearResult = () => {
+    activeResultRef.current = null;
+    setRestored(null);
+    setTrend(null);
+    setCardInput(null);
+  };
+  const restartFromResult = () => {
+    clearResult();
+    test.restart();
+  };
+  const openCard = (r: TestResult) =>
+    setCardInput({ nickname: user?.nickname ?? null, locale: r.locale, mode: r.durationSec, speed: r.speed, accuracy: r.accuracy, at: finishedAt });
+  // 로그인하러 가기 직전에 지금 보이는 결과를 붙들어 둔다 — 돌아오면 계정에 저장된다
+  const loginWithSocial = (provider: SocialProvider, meta: string) => {
+    if (shownResult) stashPendingTyping(shownResult, finishedAt);
+    startSocialLogin(provider, RETURN_PATH, meta);
+  };
+  const loginWithEmail = () => {
+    if (shownResult) stashPendingTyping(shownResult, finishedAt);
+    track('cta_login', 'email|typing');
+    nav('/login', { state: { from: RETURN_PATH } });
+  };
 
   const focusInput = () => inputRef.current?.focus();
 
@@ -78,7 +161,7 @@ export default function TypingTestPage() {
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Tab' || e.key === 'Escape') {
       e.preventDefault();
-      test.restart();
+      restartFromResult();
       return;
     }
     test.onKeyDown(e);
@@ -101,25 +184,37 @@ export default function TypingTestPage() {
             { value: 'en', label: t('test.langEn') },
           ]}
           value={locale}
-          onChange={(v) => setLocale(v as TestLocale)}
+          onChange={(v) => {
+            if (v === locale) return; // 같은 값을 다시 누르면 테스트가 초기화되지 않으므로 결과도 그대로 둔다
+            clearResult();
+            setLocale(v as TestLocale);
+          }}
         />
         <span className="w-px h-5 bg-white/15 mx-1" />
         <Segmented
           options={DURATIONS.map((d) => ({ value: d, label: `${d}s` }))}
           value={duration}
-          onChange={(v) => setDuration(v as number)}
+          onChange={(v) => {
+            if (v === duration) return;
+            clearResult();
+            setDuration(v as number);
+          }}
         />
       </div>
 
-      {test.status === 'done' && test.result ? (
-        <ResultCard
-          result={test.result}
-          onRestart={test.restart}
+      {shownResult ? (
+        <TypingResultCard
+          result={shownResult}
           saveState={saveState}
           isLoggedIn={!!user}
-          onLogin={() => nav('/login', { state: { from: '/test' } })}
+          trend={trend}
+          onRestart={restartFromResult}
           onStats={() => nav('/test/stats')}
           onLeaderboard={() => nav('/test/leaderboard')}
+          onCard={() => openCard(shownResult)}
+          onRetrySave={() => void saveToAccount(shownResult)}
+          onSocialLogin={(provider) => loginWithSocial(provider, 'typing')}
+          onEmailLogin={loginWithEmail}
         />
       ) : (
         <>
@@ -208,100 +303,14 @@ export default function TypingTestPage() {
           </div>
         </>
       )}
-    </div>
-  );
-}
 
-function ResultCard({
-  result,
-  onRestart,
-  saveState,
-  isLoggedIn,
-  onLogin,
-  onStats,
-  onLeaderboard,
-}: {
-  result: TestResult;
-  onRestart: () => void;
-  saveState: SaveState;
-  isLoggedIn: boolean;
-  onLogin: () => void;
-  onStats: () => void;
-  onLeaderboard: () => void;
-}) {
-  const { t } = useTranslation();
-  const { chars } = result;
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="w-full max-w-2xl flex flex-col items-center"
-    >
-      <div className="flex items-end gap-8 mb-6">
-        <div className="text-center">
-          <div className="font-impact text-7xl md:text-8xl text-accent leading-none tabular-nums">
-            {result.speed}
-          </div>
-          <div className="text-sm text-white/50 mt-1">{result.unitLabel}</div>
-        </div>
-        <div className="grid grid-cols-1 gap-2 pb-2 text-left">
-          <Mini label={t('test.accuracy')} value={`${result.accuracy}%`} />
-          <Mini label={t('test.raw')} value={result.raw} />
-          <Mini label={t('test.consistency')} value={`${result.consistency}%`} />
-        </div>
-      </div>
-
-      <div className="text-white/50 text-sm mb-4">
-        {t('test.chars')}:{' '}
-        <span className="text-white tabular-nums">
-          {chars.correct}/{chars.incorrect}/{chars.extra}/{chars.missed}
-        </span>
-      </div>
-
-      {/* 저장 상태 / 순위 / 로그인 유도 */}
-      <div className="min-h-[2.5rem] flex items-center justify-center mb-6">
-        {isLoggedIn ? (
-          <>
-            {saveState.saving && <span className="text-white/50 text-sm">{t('result.saving')}</span>}
-            {saveState.res && (
-              <div className="flex items-center gap-2">
-                {saveState.res.is_new_best && (
-                  <span className="px-3 py-1 rounded-full bg-yellow-400 text-black font-bold text-sm">
-                    {t('result.newBest')}
-                  </span>
-                )}
-                {saveState.res.rank_no > 0 && (
-                  <span className="text-white/75 text-sm">
-                    {t('result.rankThisMonth', { rank: saveState.res.rank_no })}
-                  </span>
-                )}
-              </div>
-            )}
-          </>
-        ) : (
-          <button
-            onClick={onLogin}
-            className="px-4 py-2 rounded-xl bg-white/10 border border-white/20 text-white/85 text-sm hover:bg-white/15 transition"
-          >
-            {t('result.loginToSave')}
-          </button>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <button className="btn-primary" onClick={onRestart}>↻ {t('test.restart')}</button>
-        <button className="btn-ghost" onClick={onStats}>{t('result.myRecords')}</button>
-        <button className="btn-ghost" onClick={onLeaderboard}>{t('result.leaderboard')}</button>
-      </div>
-    </motion.div>
-  );
-}
-
-function Mini({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="flex items-baseline gap-2">
-      <span className="text-2xl font-bold tabular-nums text-white">{value}</span>
-      <span className="text-xs text-white/45">{label}</span>
+      {cardInput && (
+        <TypingCardModal
+          input={cardInput}
+          onClose={() => setCardInput(null)}
+          onLogin={(provider) => loginWithSocial(provider, 'typing_card')}
+        />
+      )}
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { readLastCast } from '../components/game/heist/heistCast';
 import { SOCIAL_PROVIDERS, startSocialLogin, type SocialProvider } from '../lib/socialLogin';
 import { track } from '../lib/track';
 import { recordKey, recordPlay } from '../lib/myRecords';
+import { guestNudge } from '../lib/guestNudge';
 import type { RankPreview, ScoreSaveResponse } from '../api/types';
 
 const PENDING_KEY = 'typrun_pending_result';
@@ -132,16 +133,21 @@ export default function GameOverPage() {
     }
   };
 
+  // 여러 판 친 비회원에게는 순위보다 "쌓인 기록을 남기라"고 먼저 말한다(lib/guestNudge).
+  // 집계는 cta_login 의 meta 로 가른다 — gameover(한두 판째) / gameover_keep(세 판째부터)
+  const nudge = guestNudge(record?.plays ?? null);
+  const ctaMeta = nudge.kind === 'keep' ? 'gameover_keep' : 'gameover';
+
   const goLogin = () => {
     persistResult();
-    track('cta_login', 'email|gameover');
+    track('cta_login', `email|${ctaMeta}`);
     nav('/login', { state: { from: '/game-over' } });
   };
 
   // 소셜 원클릭 — 로그인 화면을 거치지 않고 바로 OAuth 로. 콜백은 /login → from(/game-over) 복귀.
   const goSocial = (provider: SocialProvider) => {
     persistResult();
-    startSocialLogin(provider, '/game-over', 'gameover');
+    startSocialLogin(provider, '/game-over', ctaMeta);
   };
 
   if (!result) {
@@ -254,6 +260,11 @@ export default function GameOverPage() {
             transition={{ delay: 0.4 }}
             className="hm-panel p-4 md:p-6 text-center w-full max-w-md mx-auto"
           >
+            {nudge.kind === 'keep' && (
+              <div className="text-sm font-bold text-white mb-1.5 [word-break:keep-all]">
+                {t('gameover.keepTitle', { count: nudge.plays })}
+              </div>
+            )}
             {preview ? (
               <div className="text-sm text-white/90 flex items-baseline justify-center gap-1.5 flex-wrap">
                 <span>{t('gameover.loginRankBefore')}</span>
@@ -297,6 +308,7 @@ export default function GameOverPage() {
               </button>
               <span className="text-[11px] text-white/50">{t('gameover.autoSaveHint')}</span>
             </div>
+            <div className="mt-1.5 text-[11px] text-white/65 [word-break:keep-all]">{t('gameover.benefits')}</div>
           </motion.section>
         )}
       </div>
