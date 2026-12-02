@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import BrandLogo from '../components/BrandLogo';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -58,8 +59,8 @@ export default function ResetPasswordPage() {
         transition={{ duration: 0.3 }}
         className="w-full max-w-sm"
       >
-        <h1 className="text-3xl font-black tracking-tight text-center mb-1">
-          Typ<span className="text-primary">Run</span>
+        <h1 className="mb-2">
+          <BrandLogo />
         </h1>
         <p className="text-center text-white/40 text-sm mb-8">{t('auth.newPasswordTitle')}</p>
 

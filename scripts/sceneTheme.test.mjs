@@ -3,13 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isClassroomPath } from '../src/lib/theme.ts';
 
-test('선생님 안내(/school)는 사이트 소개 페이지라 칠판이 아니다', () => {
-  assert.equal(isClassroomPath('/school'), false);
-  assert.equal(isClassroomPath('/school/'), false);
+test('선생님 쪽 화면(안내 · 수업 만들기)은 사이트 화면이라 칠판이 아니다', () => {
+  for (const p of ['/school', '/school/', '/school/manage']) {
+    assert.equal(isClassroomPath(p), false, p);
+  }
 });
 
-test('수업 도구 화면은 칠판 그대로', () => {
-  for (const p of ['/school/manage', '/class/K7M3QP', '/class/K7M3QP/result', '/class/K7M3QP/board']) {
+test('수업 화면(학생 입장 · 결과 · 반 랭킹)은 칠판 그대로', () => {
+  for (const p of ['/class/K7M3QP', '/class/K7M3QP/result', '/class/K7M3QP/board']) {
     assert.equal(isClassroomPath(p), true, p);
   }
 });

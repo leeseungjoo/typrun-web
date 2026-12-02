@@ -182,15 +182,22 @@ body {
 
 /* 공용 글로벌 컴포넌트 스타일 — 버튼/카드/인풋 (Figma 디자인 기준) */
 .btn-primary {
-  @apply px-6 py-3 rounded-xl bg-primary text-white font-semibold transition hover:brightness-110 active:scale-95;
+  @apply px-6 py-3 rounded-xl bg-primary text-white font-bold transition hover:brightness-110 active:scale-95;
+  /* 도둑 런 버튼(.hm-btn--go)의 작은 판 — 남색 테두리와 아래로 눌리는 그림자 */
+  border: 2px solid #0b1026;
+  box-shadow: 0 4px 0 #a81f3b;
 }
+.btn-primary:disabled { filter: grayscale(0.7) brightness(0.8); cursor: not-allowed; }
 
 .btn-ghost {
   @apply px-6 py-3 rounded-xl border border-white/20 text-white/80 transition hover:bg-white/5;
 }
 
+/* 도둑 런 판(.hm-panel)과 같은 남색 바탕 — 배경 그림 위에서도 글자가 읽히게(예전에는 거의 투명한 흰색이었다) */
 .card {
-  @apply bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur;
+  @apply rounded-2xl p-6 backdrop-blur;
+  background: rgba(11, 16, 38, 0.8);
+  border: 2px solid rgba(255, 255, 255, 0.12);
 }
 
 .input {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import BrandLogo from '../components/BrandLogo';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -150,8 +151,8 @@ export default function LoginPage() {
         transition={{ duration: 0.3 }}
         className="w-full max-w-sm"
       >
-        <h1 className="text-3xl font-black tracking-tight text-center mb-1">
-          Typ<span className="text-primary">Run</span>
+        <h1 className="mb-2">
+          <BrandLogo />
         </h1>
         <p className="text-center text-white/40 text-sm mb-8">{t('auth.loginSubtitle')}</p>
 
@@ -294,7 +295,7 @@ export default function LoginPage() {
             <div className="text-center">
               <button
                 type="button"
-                className="text-xs text-primary hover:underline"
+                className="text-xs text-accent hover:underline"
                 onClick={() => onResend(needVerifyEmail)}
               >
                 {t('auth.resendVerifyMail')}
@@ -313,7 +314,7 @@ export default function LoginPage() {
 
           <button
             type="button"
-            className="text-xs text-primary/90 hover:text-primary mt-1"
+            className="text-xs text-accent/90 hover:text-accent mt-1"
             onClick={() => {
               setErr(null);
               setMode(mode === 'login' ? 'signup' : 'login');

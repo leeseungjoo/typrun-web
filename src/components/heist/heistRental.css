@@ -250,6 +250,68 @@
   .hr-hero-actions .hm-btn { width: 100%; }
 }
 
+/* ── 수업 만들기(/school/manage) — 크림 판 안의 입력칸, 그 아래 내 수업 줄 ── */
+.hr-form { display: grid; gap: 16px; margin-top: 20px; max-width: 30em; }
+.hr-form .hm-btn { width: 100%; }
+.hr-field { display: grid; gap: 6px; }
+.hr-field-label { font-size: 13px; font-weight: 800; color: var(--hm-muted); word-break: keep-all; }
+.hr-input {
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 3px solid var(--hm-ink);
+  background: #fff;
+  color: var(--hm-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+.hr-input::placeholder { color: #9a9a8c; font-weight: 600; }
+.hr-input:focus-visible { outline: 3px solid var(--hm-teal); outline-offset: 2px; }
+/* 로그인 버튼 — 흰 버튼(Google)도 크림 판 위에서 보이게 테두리를 두른다 */
+.hr-social {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  border-radius: 14px;
+  border: 3px solid var(--hm-ink);
+  font-size: 16px;
+  font-weight: 900;
+  box-shadow: 0 4px 0 rgba(11, 16, 38, 0.35);
+}
+.hr-social:focus-visible { outline: 3px solid var(--hm-teal); outline-offset: 3px; }
+.hr-class-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 16px; }
+.hr-class-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--hm-amber);
+}
+.hr-badge { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.hr-badge--open { background: rgba(45, 212, 191, 0.18); color: var(--hm-teal); }
+.hr-badge--closed { background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.62); }
+.hr-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 2px solid var(--hm-ink);
+  font-size: 14px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.hr-mini--cream { background: var(--hm-cream); color: var(--hm-ink); box-shadow: 0 3px 0 var(--hm-cream-deep); }
+.hr-mini--cream:hover { filter: brightness(1.06); }
+.hr-mini--line { background: rgba(11, 16, 38, 0.62); color: #fff; border-color: rgba(255, 255, 255, 0.28); }
+.hr-mini--line:hover { background: rgba(255, 255, 255, 0.08); }
+.hr-mini:focus-visible { outline: 3px solid var(--hm-teal); outline-offset: 3px; }
+
 @media (prefers-reduced-motion: reduce) {
   .hm-rental-entry,
   .hr-join-btn,
