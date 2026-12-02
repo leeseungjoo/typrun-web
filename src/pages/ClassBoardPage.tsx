@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { classroomApi, normalizeClassCode, type ClassBoard, type ClassInfo } from '../api/classroom';
 import { classJoinUrl } from '../lib/classroomCtx';
 import QrCode from '../components/classroom/QrCode';
+import '../components/heist/heistMenu.css';
 
 // 반 랭킹 — 전자칠판(큰 화면)용. 5초마다 폴링(탭이 안 보이면 쉼). 수업을 만든 선생님에게만 운영 버튼.
 const POLL_MS = 5_000;
@@ -49,7 +50,7 @@ export default function ClassBoardPage() {
   if (err && !board) {
     return (
       <div className="min-h-screen flex items-center justify-center px-6">
-        <div className="chalk-card p-6 max-w-md text-center">
+        <div className="hm-panel p-6 max-w-md text-center">
           <p className="text-white/85 [word-break:keep-all]">{err}</p>
           <Link to="/school" className="btn-ghost inline-block mt-4">{t('classroom.schoolTitle')}</Link>
         </div>
@@ -66,7 +67,7 @@ export default function ClassBoardPage() {
       <header className="flex flex-wrap items-end gap-x-4 gap-y-2 mb-6">
         <div className="min-w-0 flex-1">
           <p className="text-sm text-white/60">{board.category_name} · {t('classroom.boardTitle')}</p>
-          <h1 className="chalk-text text-3xl lg:text-5xl font-extrabold leading-tight [word-break:keep-all]">{board.title}</h1>
+          <h1 className="hm-ink-shadow text-3xl lg:text-5xl font-extrabold leading-tight [word-break:keep-all]">{board.title}</h1>
         </div>
         <div className="flex items-center gap-2 text-sm">
           <span className={`px-2.5 py-1 rounded-full ${isOpen ? 'bg-emerald-400/20 text-emerald-100' : 'bg-white/10 text-white/60'}`}>
@@ -83,19 +84,19 @@ export default function ClassBoardPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-        <aside className="chalk-card p-5 flex flex-col items-center text-center gap-3 self-start">
+        <aside className="hm-panel p-5 flex flex-col items-center text-center gap-3 self-start">
           <p className="text-sm font-bold text-white/70">{t('classroom.joinAt')}</p>
           <QrCode value={joinUrl} size={220} />
           <p className="text-sm text-white/80 break-all">{joinUrl.replace(/^https?:\/\//, '')}</p>
           <p className="text-xs text-white/55 mt-1">{t('classroom.codeLabel')}</p>
-          <p className="chalk-text font-mono text-5xl font-extrabold tracking-[0.25em] -mr-[0.25em]">{code}</p>
+          <p className="hm-ink-shadow font-mono text-5xl font-extrabold tracking-[0.25em] -mr-[0.25em]">{code}</p>
           <p className="text-xs text-white/45">{t('classroom.autoRefresh')}</p>
           {info?.is_owner && <OwnerControls code={code} isOpen={isOpen} joinUrl={joinUrl} onChanged={refresh} />}
         </aside>
 
         <section aria-label={t('classroom.boardTitle')}>
           {board.rows.length === 0 ? (
-            <div className="chalk-card p-8 text-center text-white/70 text-lg [word-break:keep-all]">{t('classroom.empty')}</div>
+            <div className="hm-panel p-8 text-center text-white/70 text-lg [word-break:keep-all]">{t('classroom.empty')}</div>
           ) : (
             <ol className="grid gap-2">
               <li className="grid grid-cols-[3.5rem_1fr_auto_3.5rem] gap-3 px-4 text-xs text-white/50">
@@ -109,10 +110,10 @@ export default function ClassBoardPage() {
                   key={r.row_id}
                   layout
                   transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                  className={`chalk-card grid grid-cols-[3.5rem_1fr_auto_3.5rem] items-center gap-3 px-4 py-3 ${r.rank <= 3 ? 'border-amber-200/40' : ''}`}
+                  className={`hm-panel grid grid-cols-[3.5rem_1fr_auto_3.5rem] items-center gap-3 px-4 py-3 ${r.rank <= 3 ? 'border-amber-200/40' : ''}`}
                 >
                   <span className="text-2xl font-extrabold tabular-nums">{MEDALS[r.rank - 1] ?? r.rank}</span>
-                  <span className={`truncate font-bold ${r.rank <= 3 ? 'text-2xl chalk-text' : 'text-xl'}`}>{r.nickname}</span>
+                  <span className={`truncate font-bold ${r.rank <= 3 ? 'text-2xl hm-ink-shadow' : 'text-xl'}`}>{r.nickname}</span>
                   <span className="text-right text-2xl font-extrabold tabular-nums text-amber-100">{r.best_score.toLocaleString()}</span>
                   <span className="text-right text-white/60 tabular-nums">{r.plays}</span>
                 </motion.li>

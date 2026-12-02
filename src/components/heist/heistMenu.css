@@ -294,6 +294,8 @@
 }
 
 /* 어두운 판 — 그림 위에서도 글이 읽히게(결과·리그 화면의 묶음) */
+/* 그림 배경 위의 제목 글씨 — 아래로 떨어지는 짙은 그림자(수업 화면의 옛 분필 글씨 자리) */
+.hm-ink-shadow { color: #fff; text-shadow: 0 3px 0 rgba(5, 7, 11, 0.6); }
 .hm-panel {
   border-radius: 20px;
   background: rgba(11, 16, 38, 0.8);

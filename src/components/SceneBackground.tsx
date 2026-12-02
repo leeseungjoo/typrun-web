@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
-import { SITE_THEME, isClassroomPath } from '../lib/theme';
+import { SITE_THEME } from '../lib/theme';
 import HeistBackdrop from './heist/HeistBackdrop';
 
 /**
@@ -8,7 +7,8 @@ import HeistBackdrop from './heist/HeistBackdrop';
  * 각 별은 화면 위(-12vh)에서 아래(112vh)로 등속 낙하 후 무한 반복. 음수 delay 로 첫 프레임부터 화면을 채운다.
  * transform/opacity 만 애니메이션(가벼움). prefers-reduced-motion 이면 낙하 정지(index.css).
  *
- * 수업 화면(/class/…·수업 중 게임)에서는 칠판 배경 + 분필 낙서로 바뀐다(2026-10-19). 선생님 쪽(/school…)은 사이트 테마다.
+ * 칠판 배경 + 분필 낙서는 사이트 테마가 'classroom' 일 때만 쓴다. 2026-12-02 부터 수업 화면(/school…·/class/…·수업 중 게임)도
+ * 사이트 테마를 따른다(그 전에는 수업 화면만 늘 칠판이었다).
  */
 const STAR_COUNT = 80;
 
@@ -41,14 +41,9 @@ function buildStars(): Star[] {
   return stars;
 }
 
-/** 칠판 배경을 쓸지 — 사이트 테마가 classroom 이면 항상, 아니면 수업 화면(/class/…·수업에서 시작한 게임)만.
- *  선생님 안내·수업 만들기(/school…)는 사이트 테마를 따른다(theme.ts isClassroomPath). */
+/** 칠판 배경을 쓸지 — 사이트 테마가 classroom 일 때만. */
 export function useIsClassroomScene(): boolean {
-  const loc = useLocation();
-  if (SITE_THEME === 'classroom') return true;
-  const p = loc.pathname;
-  if (isClassroomPath(p)) return true;
-  return p.startsWith('/game') && !!(loc.state as { classCode?: string } | null)?.classCode;
+  return SITE_THEME === 'classroom';
 }
 
 export default function SceneBackground() {

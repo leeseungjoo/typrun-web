@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { NICKNAME_MAX, classroomApi, isNicknameShapeOk, normalizeClassCode, type ClassInfo } from '../api/classroom';
 import { loadClassCtx, saveClassCtx, studentToken } from '../lib/classroomCtx';
 import { track } from '../lib/track';
+import '../components/heist/heistMenu.css';
 
 // 학생 입장 — /class/:code. 계정 없이 번호·별명만 받고 리그 게임으로 보낸다(router state 에 classCode).
 // 시작 전에 서버 check 로 별명(형식·금칙어·같은 반 중복)과 수업 열림을 확인 — 다 하고 나서 거절되지 않게.
@@ -62,7 +63,7 @@ export default function ClassJoinPage() {
 
       {!info && !err && <p className="text-white/60 mt-10 text-center">{t('classroom.loading')}</p>}
       {err && (
-        <div className="chalk-card p-5 mt-10 text-center">
+        <div className="hm-panel p-5 mt-10 text-center">
           <p className="text-white/85 [word-break:keep-all]">{err}</p>
         </div>
       )}
@@ -70,11 +71,11 @@ export default function ClassJoinPage() {
       {info && (
         <div className="mt-8">
           <p className="text-sm text-white/60">{info.category_name}</p>
-          <h1 className="chalk-text text-3xl font-extrabold mt-1 [word-break:keep-all]">{info.title}</h1>
+          <h1 className="hm-ink-shadow text-3xl font-extrabold mt-1 [word-break:keep-all]">{info.title}</h1>
           <p className="font-mono tracking-[0.3em] text-amber-100/80 mt-2">{info.code}</p>
 
           {info.status === 'open' ? (
-            <form onSubmit={start} className="chalk-card p-5 mt-6 grid gap-3">
+            <form onSubmit={start} className="hm-panel p-5 mt-6 grid gap-3">
               <p className="text-white/80">{t('classroom.joinLead')}</p>
               <label className="grid gap-1.5">
                 <span className="text-sm font-bold text-white/80">{t('classroom.nicknameLabel')}</span>
@@ -95,7 +96,7 @@ export default function ClassJoinPage() {
               </button>
             </form>
           ) : (
-            <div className="chalk-card p-5 mt-6">
+            <div className="hm-panel p-5 mt-6">
               <p className="text-white/85 [word-break:keep-all]">{t('classroom.closedNotice')}</p>
             </div>
           )}

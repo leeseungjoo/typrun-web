@@ -11,7 +11,7 @@ import { useVisualViewportBox } from '../hooks/useKeyboardInset';
 import RunnerScene from '../components/game/RunnerScene';
 import HeistScene from '../components/game/heist/HeistScene';
 import HeistDemoScene from '../components/heist/HeistDemoScene';
-import { castForLeague, parseCast, rememberCast } from '../components/game/heist/heistCast';
+import { castForClass, castForLeague, parseCast, rememberCast } from '../components/game/heist/heistCast';
 import HeistHud from '../components/game/heist/HeistHud';
 import HeistControls from '../components/game/heist/HeistControls';
 import HeistItemIcon from '../components/game/heist/HeistItemIcon';
@@ -186,8 +186,9 @@ export default function GamePage() {
   const dailyCtx = useMemo(() => readDailyCtx(loc.state, Number(categorySeq)), [loc.state, categorySeq]);
   const exitPath = classCtx ? `/class/${classCtx.code}` : dailyCtx ? '/daily' : '/league'; // 그만두기·뒤로가기 목적지
   const exitLabel = classCtx ? t('classroom.backToClass') : dailyCtx ? t('daily.backToDaily') : t('game.chooseLeague');
-  // 도둑 런 화면(올리브영 구도) — 교실 모드 게임은 항상 칠판이라 제외
-  const isHeist = SITE_THEME === 'heist' && !classCtx;
+  // 도둑 런 화면(올리브영 구도). 수업에서 시작한 게임도 같은 화면이다(2026-12-02 — 그 전에는 수업 게임만 칠판 화면이었다).
+  // 수업 게임은 캐릭터만 학생으로 바꾸고(castForClass), 표시줄의 로그인·이벤트 칩을 뺀다. 규칙·판정·결과 제출은 그대로.
+  const isHeist = SITE_THEME === 'heist';
   const speedFillRef = useRef<HTMLDivElement>(null); // 속도 게이지 — HeistScene 이 직접 갱신
   const vvBox = useVisualViewportBox(); // 모바일 키보드 올라온 만큼 게임 화면을 '보이는 영역'으로 고정(낙하 시작점이 화면 밖으로 안 나가게)
   const [eventTitle, setEventTitle] = useState<string | null>(null);
@@ -335,7 +336,8 @@ export default function GamePage() {
 
   // 캐릭터 쌍 — 리그에 따라 도둑·학생·병아리·신부(heistCast.ts). 주소에 ?cast=bride 처럼 붙이면 그 쌍으로 미리 볼 수 있다.
   // 종료화면이 같은 캐릭터를 이어 보여 주도록 기억해 둔다. 그림만 바뀌고 게임 규칙은 같다.
-  const cast = parseCast(new URLSearchParams(loc.search).get('cast')) ?? castForLeague(catInfo?.code);
+  const cast =
+    parseCast(new URLSearchParams(loc.search).get('cast')) ?? (classCtx ? castForClass(catInfo?.code) : castForLeague(catInfo?.code));
   useEffect(() => {
     if (isHeist && catInfo) rememberCast(cast);
   }, [isHeist, catInfo, cast]);
@@ -1089,10 +1091,11 @@ export default function GamePage() {
             setMuted(next);
           }}
           onSoundMenuDone={() => inputRef.current?.focus()}
-          userLabel={user ? user.nickname : t('game.login')}
-          onUser={() => goWithConfirm(user ? '/profile' : '/login')}
-          eventLabel={eventTitle}
-          onEvent={() => goWithConfirm('/insider')}
+          // 수업 게임에서는 학생에게 로그인·이벤트를 권하지 않는다(칩을 넘기지 않으면 표시줄이 그리지 않는다)
+          userLabel={classCtx ? undefined : user ? user.nickname : t('game.login')}
+          onUser={classCtx ? undefined : () => goWithConfirm(user ? '/profile' : '/login')}
+          eventLabel={classCtx ? null : eventTitle}
+          onEvent={classCtx ? undefined : () => goWithConfirm('/insider')}
         />
       ) : (
       <div ref={hudRef} className="absolute top-0 inset-x-0 z-20 flex items-center justify-between px-6 py-3 border-b border-white/10 bg-black/40 backdrop-blur-sm">

@@ -9,6 +9,7 @@ import {
   type ClassScoreResult,
 } from '../api/classroom';
 import { loadClassCtx, markSubmitted, studentToken, wasSubmitted, type ClassGameResult } from '../lib/classroomCtx';
+import '../components/heist/heistMenu.css';
 
 // 교실 모드 결과 — GamePage 가 판이 끝나면 여기로 보낸다(router state). 한 판 = resultId 하나 = 제출 1회.
 // 일반 GameOverPage(로그인 저장·CTA)를 거치지 않는다 — 학생에게 가입을 권하지 않는다.
@@ -89,10 +90,10 @@ export default function ClassResultPage() {
   return (
     <div className="min-h-screen px-5 pt-14 pb-16 max-w-md mx-auto">
       <p className="text-sm text-white/60">{ctx.title}</p>
-      <h1 className="chalk-text text-2xl font-extrabold mt-1">{t('classroom.resultTitle', { nickname: ctx.nickname })}</h1>
+      <h1 className="hm-ink-shadow text-2xl font-extrabold mt-1">{t('classroom.resultTitle', { nickname: ctx.nickname })}</h1>
 
-      <div className="chalk-card p-6 mt-5 text-center">
-        <p className="chalk-text text-5xl font-extrabold tabular-nums">{result.score.toLocaleString()}</p>
+      <div className="hm-panel p-6 mt-5 text-center">
+        <p className="hm-ink-shadow text-5xl font-extrabold tabular-nums">{result.score.toLocaleString()}</p>
         <div className="grid grid-cols-3 gap-2 mt-5 text-sm">
           <Stat label={t('classroom.statCorrect')} value={String(result.correct_count)} />
           <Stat label={t('classroom.statAccuracy')} value={`${Math.round(result.accuracy * 100)}%`} />
@@ -131,7 +132,7 @@ export default function ClassResultPage() {
       </div>
 
       {board.length > 0 && (
-        <ol className="chalk-card p-4 mt-4 grid gap-1 text-sm">
+        <ol className="hm-panel p-4 mt-4 grid gap-1 text-sm">
           {board.map((r) => (
             <li
               key={r.row_id}

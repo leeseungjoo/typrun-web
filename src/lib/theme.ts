@@ -3,16 +3,8 @@
 //                  게임 화면이 HeistScene + 올리브영 구도 표시줄로 바뀐다. 그 밖의 페이지 배경은 별비.
 //  · 'classroom' — 전 페이지 칠판 배경 + 분필 낙서, 게임 러너 배경은 책장·책상·분필받이 (2026-10-19~11-17)
 //  · 'starfall'  — 이전 별비 배경 + 도시 스카이라인
-// 수업 화면(/class/… — 학생 입장·반 랭킹·결과 · 수업에서 시작한 게임)은 이 값과 무관하게 항상 칠판이다.
+// 수업 화면(/class/… · 수업에서 시작한 게임)도 이 값을 따른다(2026-12-02 사장: "바뀌는 게 좋지 않을까" — 칠판만 따로 놀았다).
+// 수업 화면의 그림은 "세계의 유물"(탐험가·유적)로 바꿀 예정이고, 그림이 오기 전까지는 도둑 런 틀 + 학생 캐릭터로 달린다.
 export type SiteTheme = 'starfall' | 'classroom' | 'heist';
 
 export const SITE_THEME: SiteTheme = 'heist';
-
-// 선생님 쪽 화면(/school 안내 · /school/manage 수업 만들기)은 사이트 화면이라 사이트 테마(도둑 런)를 따른다(2026-12-02 사장:
-// 안내만 바꿨더니 '수업 만들기'로 넘어갈 때 칠판이 튀어나와 일관성이 떨어졌다). 칠판은 교실에 띄우고 학생이 보는 수업 화면에만 남긴다.
-const CLASSROOM_PREFIXES = ['/class/'];
-
-/** 칠판 배경을 쓰는 수업 화면 주소인지(로케일 접두 /kr 을 뗀 라우터 경로 기준). 수업에서 시작한 게임은 별도로 판정한다. */
-export function isClassroomPath(pathname: string): boolean {
-  return CLASSROOM_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-}

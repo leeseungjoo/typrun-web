@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
+import { listedLeagues } from '../lib/leagueList';
 import type { Category } from '../api/types';
 import CoverFlow from '../components/league/CoverFlow';
 import BannerSlot from '../components/BannerSlot';
@@ -23,7 +24,7 @@ export default function LeaguePage() {
     setErr(null);
     api
       .categories()
-      .then(setCats)
+      .then((list) => setCats(listedLeagues(list))) // 수업에서만 쓰는 리그는 일반 목록에 올리지 않는다
       .catch((e) => setErr(e instanceof Error ? e.message : String(e)))
       .finally(() => setLoad(false));
   }, [reloadKey]);

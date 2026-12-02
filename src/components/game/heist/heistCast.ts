@@ -35,6 +35,15 @@ export function castForLeague(code: string | undefined): HeistCast {
   return (code && LEAGUE_CAST[code]) || 'thief';
 }
 
+/**
+ * 수업에서 시작한 게임의 캐릭터 쌍 — 교실에서는 도둑이 주인공으로 나오지 않게 한다.
+ * 리그에 제 캐릭터(학생·병아리 등)가 있으면 그대로, 도둑으로 나올 리그는 학생으로 바꾼다.
+ */
+export function castForClass(code: string | undefined): HeistCast {
+  const cast = castForLeague(code);
+  return cast === 'thief' ? 'student' : cast;
+}
+
 /** 방금 시작한 판의 캐릭터 쌍을 기억한다(탭을 닫으면 사라진다). */
 export function rememberCast(cast: HeistCast): void {
   try {

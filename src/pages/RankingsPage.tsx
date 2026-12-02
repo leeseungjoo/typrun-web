@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { api } from '../api/client';
+import { listedLeagues } from '../lib/leagueList';
 import { pickProfileImage } from '../api/auth';
 import ContactModal from '../components/ContactModal';
 import { PlayIcon } from '../components/heist/HeistIcons';
@@ -81,7 +82,8 @@ export default function RankingsPage() {
     setScoreErr(null);
     api.categories()
       .then((cats) => {
-        const running = cats.filter(
+        // 수업에서만 쓰는 리그는 넘겨 보는 목록에서 빼되, 주소로 그 리그 랭킹을 직접 열었으면 보여 준다
+        const running = listedLeagues(cats, Number(categorySeq)).filter(
           (c) => c.is_ranking_league === 'Y' && (c.status === 'active' || c.status === 'ended'),
         );
         const start = running.findIndex((c) => String(c.seq) === String(categorySeq));
