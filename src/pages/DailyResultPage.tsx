@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { dailyApi, type DailyInfo, type DailySubmitResult } from '../api/daily';
 import { useAuth } from '../contexts/AuthContext';
 import DailyBoard from '../components/daily/DailyBoard';
+import DailyLoginHint from '../components/daily/DailyLoginHint';
 import RecordDelta from '../components/RecordDelta';
 import '../components/heist/heistMenu.css';
 import { isDailyResult, type DailyGameCtx, type DailyGameResult } from '../lib/dailyCtx';
@@ -24,6 +25,7 @@ function dailyUrl(): string {
 
 // 오늘의 도전 결과 — 기록을 그날 순위표에 올리고 순위·연속 일수·지난 판 대비를 보여 준다.
 // ⚠ 월간 랭킹 저장(score_save)·typrun_pending_result·게임오버 로그인 CTA 를 타지 않는다(일반 결과 화면과 별개).
+//   비회원 안내는 전용(DailyLoginHint) — 로그인하면 /daily 로 돌아가 손님 기록을 /api/daily/claim 으로 옮긴다.
 export default function DailyResultPage() {
   const nav = useNavigate();
   const loc = useLocation();
@@ -184,16 +186,7 @@ export default function DailyResultPage() {
       )}
 
       {!authLoading && !user && (
-        <p className="text-center text-xs text-white/70 mt-4 [word-break:keep-all]">
-          {t('daily.loginHint')}{' '}
-          <button
-            type="button"
-            className="underline underline-offset-2 font-bold hover:text-white"
-            onClick={() => nav('/login', { state: { from: '/daily' } })}
-          >
-            {t('daily.loginLink')}
-          </button>
-        </p>
+        <DailyLoginHint date={result.date} categorySeq={result.category_seq} hasRecord={!!saved} className="mt-4" />
       )}
 
       <div className="flex flex-wrap items-center justify-center gap-2 mt-6">

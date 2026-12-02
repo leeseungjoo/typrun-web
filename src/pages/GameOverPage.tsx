@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import BannerSlot from '../components/BannerSlot';
 import RecordDelta from '../components/RecordDelta';
 import DailyEntry from '../components/daily/DailyEntry';
+import ChallengeSendModal from '../components/challenge/ChallengeSendModal';
 import HeistPose from '../components/heist/HeistPose';
 import '../components/heist/heistMenu.css';
 import { SITE_THEME } from '../lib/theme';
@@ -17,6 +18,7 @@ import { SOCIAL_PROVIDERS, startSocialLogin, type SocialProvider } from '../lib/
 import { track } from '../lib/track';
 import { recordKey, recordPlay } from '../lib/myRecords';
 import { guestNudge } from '../lib/guestNudge';
+import { challengeOutcome, readChallenge } from '../lib/challengeCtx';
 import type { RankPreview, ScoreSaveResponse } from '../api/types';
 
 const PENDING_KEY = 'typrun_pending_result';
@@ -84,6 +86,10 @@ export default function GameOverPage() {
       : null,
   );
 
+  // 도전장 — 받은 도전장이 이 리그의 것이면 넘었는지 견주고, 방금 판으로 도전장을 보낼 수 있다(lib/challengeCtx)
+  const [challenge] = useState(() => (result ? challengeOutcome(readChallenge(), result, Date.now()) : null));
+  const [isSendingChallenge, setIsSendingChallenge] = useState(false);
+
   const [saving, setSaving] = useState(false);
   const [saveRes, setSaveRes] = useState<ScoreSaveResponse | null>(null);
   const [saveErr, setSaveErr] = useState<string | null>(null);
@@ -125,6 +131,22 @@ export default function GameOverPage() {
       .catch(() => { /* 미리보기 실패는 무해 — 일반 문구로 폴백 */ });
     return () => { alive = false; };
   }, [result, user, authLoading]);
+
+  // 집계: 도전을 받은 판의 결과(win·lose·tie) — 결과 화면을 다시 열어도 판마다 한 번만
+  useEffect(() => {
+    if (!challenge || !result) return;
+    // 판 키가 없는 옛 결과는 가려낼 수 없어 그대로 센다
+    if (result.client_hash) {
+      const key = `typrun_challenge_result_${result.client_hash}`;
+      try {
+        if (sessionStorage.getItem(key)) return;
+        sessionStorage.setItem(key, '1');
+      } catch {
+        /* 저장소가 막힌 브라우저 — 집계가 겹칠 수 있을 뿐이다 */
+      }
+    }
+    track('challenge_result', challenge.kind);
+  }, [challenge, result]);
 
   // 결과를 sessionStorage 에 남겨 두면 로그인 라운드트립 후 /game-over 복귀 시 자동 저장된다(위 useEffect).
   const persistResult = () => {
@@ -176,7 +198,7 @@ export default function GameOverPage() {
   // 그 사이를 비워 쫓기는 도둑이 보이게 한다(다른 테마는 예전처럼 가운데 정렬).
   return (
     <div
-      className={`min-h-[100dvh] flex flex-col items-center px-4 gap-4 ${
+      className={`min-h-[100dvh] flex flex-col items-center px-4 gap-4 [@media(max-height:700px)]:gap-2 ${
         isHeist ? 'pt-[clamp(16px,4.5dvh,56px)] pb-[clamp(12px,2.5dvh,28px)]' : 'justify-center py-5 md:gap-6'
       }`}
     >
@@ -205,7 +227,19 @@ export default function GameOverPage() {
             {result.score.toLocaleString()}
           </motion.div>
           <div className="text-white/50 text-xs mt-1">SCORE</div>
-          <RecordDelta summary={record} className="mt-2" />
+          {/* 낮은 화면에서 도전 결과가 있으면 그 한 줄만 보여 준다(스크롤 없는 한 화면) */}
+          <RecordDelta summary={record} className={`mt-2 ${challenge ? '[@media(max-height:700px)]:hidden' : ''}`} />
+          {challenge && (
+            <p className={`hm-record mt-2 ${challenge.kind === 'win' ? 'hm-record--best' : ''}`} role="status">
+              <strong>
+                {t(`challenge.outcome_${challenge.kind}`, {
+                  name: challenge.sender ?? t('challenge.friend'),
+                  target: challenge.target.toLocaleString(),
+                  diff: challenge.diff.toLocaleString(),
+                })}
+              </strong>
+            </p>
+          )}
 
           {/* 연습 리그: 랭킹/저장 없이 격려 메시지만 */}
           {isPractice && (
@@ -261,7 +295,7 @@ export default function GameOverPage() {
             className="hm-panel p-4 md:p-6 text-center w-full max-w-md mx-auto"
           >
             {nudge.kind === 'keep' && (
-              <div className="text-sm font-bold text-white mb-1.5 [word-break:keep-all]">
+              <div className="text-sm font-bold text-white mb-1.5 [word-break:keep-all] [@media(max-height:700px)]:hidden">
                 {t('gameover.keepTitle', { count: nudge.plays })}
               </div>
             )}
@@ -308,7 +342,7 @@ export default function GameOverPage() {
               </button>
               <span className="text-[11px] text-white/50">{t('gameover.autoSaveHint')}</span>
             </div>
-            <div className="mt-1.5 text-[11px] text-white/65 [word-break:keep-all]">{t('gameover.benefits')}</div>
+            <div className="mt-1.5 text-[11px] text-white/65 [word-break:keep-all] [@media(max-height:700px)]:hidden">{t('gameover.benefits')}</div>
           </motion.section>
         )}
       </div>
@@ -329,8 +363,9 @@ export default function GameOverPage() {
         transition={{ delay: 0.55 }}
         className={`w-full max-w-md md:max-w-none grid gap-2 md:flex md:flex-wrap md:items-center md:justify-center md:gap-3 ${isPractice ? 'grid-cols-2' : 'grid-cols-3'}`}
       >
+        {/* 폰: 다시 도전(두 칸) + 도전장 보내기(한 칸) — 연습 리그는 점수를 겨루지 않으므로 다시 도전만 한 줄 전체 */}
         <button
-          className={isHeist ? 'hm-btn hm-btn--go col-span-full !min-h-[52px] md:px-8' : 'btn-primary col-span-full'}
+          className={`${isHeist ? 'hm-btn hm-btn--go !min-h-[52px] md:px-8' : 'btn-primary'} ${isPractice ? 'col-span-full' : 'col-span-2'}`}
           onClick={() => {
             sound.play('click');
             heistSfx.unlock();
@@ -339,6 +374,11 @@ export default function GameOverPage() {
         >
           🔁 {t('gameover.tryAgain')}
         </button>
+        {!isPractice && (
+          <button className={SUB_ACTION_CLS} onClick={() => setIsSendingChallenge(true)}>
+            {t('challenge.send')}
+          </button>
+        )}
         {!isPractice && (
           <button className={SUB_ACTION_CLS} onClick={() => nav(`/rankings/${result.category_seq}`)}>
             🏆 {t('gameover.viewRankings')}
@@ -351,6 +391,8 @@ export default function GameOverPage() {
           {t('gameover.home')}
         </button>
       </motion.div>
+
+      {isSendingChallenge && <ChallengeSendModal source={result} onClose={() => setIsSendingChallenge(false)} />}
     </div>
   );
 }

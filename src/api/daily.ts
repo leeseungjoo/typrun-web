@@ -40,7 +40,24 @@ export interface DailySubmitResult {
   duplicate: boolean;
 }
 
+export interface DailyClaimResult {
+  /** 손님 기록을 내 것으로 옮겼는지(옮길 기록이 없었으면 false) */
+  claimed: boolean;
+  rank: number | null;
+  players: number | null;
+  best: number | null;
+}
+
 export const dailyApi = {
+  /** 이 브라우저에서 손님으로 친 그날 기록을 로그인한 내 것으로 옮긴다(로그인 필요). */
+  claim(date: string, categorySeq: number): Promise<DailyClaimResult> {
+    const body = new FormData();
+    body.append('date', date);
+    body.append('category_seq', String(categorySeq));
+    body.append('token', dailyToken());
+    return request<DailyClaimResult>('/daily/claim', { method: 'POST', body });
+  },
+
   info(limit = 10): Promise<DailyInfo> {
     const q = new URLSearchParams({ lang: currentLang(), token: dailyToken(), limit: String(limit) });
     return request<DailyInfo>(`/daily?${q.toString()}`);

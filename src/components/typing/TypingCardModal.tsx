@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useModalDialog } from '../../hooks/useModalDialog';
 import { SOCIAL_PROVIDERS, type SocialProvider } from '../../lib/socialLogin';
+import { track } from '../../lib/track';
 import { cardFileName, renderTypingCard } from '../../lib/typingCard';
 import { buildCardModel, type CardInput, type CardLabels } from '../../lib/typingCardModel';
 
@@ -23,24 +25,6 @@ function canShareFile(file: File): boolean {
   }
 }
 
-const FOCUSABLE = 'a[href], button:not([disabled])';
-
-/** Tab 이 창 밖으로 나가지 않게 처음·끝에서 되돌린다. */
-function keepFocusInside(e: KeyboardEvent, box: HTMLElement): void {
-  const items = [...box.querySelectorAll<HTMLElement>(FOCUSABLE)];
-  if (items.length === 0) return;
-  const first = items[0];
-  const last = items[items.length - 1];
-  const active = document.activeElement;
-  if (e.shiftKey && (active === first || !box.contains(active))) {
-    e.preventDefault();
-    last.focus();
-  } else if (!e.shiftKey && (active === last || !box.contains(active))) {
-    e.preventDefault();
-    first.focus();
-  }
-}
-
 /**
  * 타수 인증 카드 창 — 기록을 그림 한 장으로 보여 주고 저장·공유하게 한다.
  * 회원은 자기 이름이 들어간 카드를 받고, 비회원은 이름 자리가 빈 미리 보기와 로그인 버튼을 본다.
@@ -49,10 +33,8 @@ export default function TypingCardModal({ input, onClose, onLogin }: TypingCardM
   const { t } = useTranslation();
   const closeRef = useRef<HTMLButtonElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
-  // 부모가 다시 그려질 때마다 onClose 가 새 함수로 와도 아래 효과가 다시 돌지 않게 붙들어 둔다
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
   const [card, setCard] = useState<CardState>({ status: 'drawing' });
+  useModalDialog(boxRef, closeRef, onClose);
 
   const model = useMemo(() => {
     const labels: CardLabels = {
@@ -89,22 +71,10 @@ export default function TypingCardModal({ input, onClose, onLogin }: TypingCardM
     };
   }, [model]);
 
-  // 열릴 때 한 번: 닫기 버튼에 초점 · 배경 스크롤 잠금 · Esc 닫기 · Tab 가두기. 닫히면 열었던 버튼으로 초점을 돌려준다.
+  // 집계: 카드 창을 연 횟수(회원 / 비회원 미리 보기) — 창이 열릴 때 한 번
+  const openedAsPreviewRef = useRef(model.isPreview);
   useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseRef.current();
-      else if (e.key === 'Tab' && boxRef.current) keepFocusInside(e, boxRef.current);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-      opener?.focus();
-    };
+    track('card_open', openedAsPreviewRef.current ? 'guest' : 'member');
   }, []);
 
   const fileName = cardFileName(model);
@@ -116,6 +86,7 @@ export default function TypingCardModal({ input, onClose, onLogin }: TypingCardM
 
   const share = () => {
     if (!shareFile) return;
+    track('card_save', 'share');
     // 공유 창을 닫는 것(AbortError)은 오류가 아니다
     navigator.share({ files: [shareFile], title: t('card.title'), text: t('card.shareText', { speed: `${model.speed}${model.unit}` }) }).catch(() => {});
   };
@@ -174,7 +145,7 @@ export default function TypingCardModal({ input, onClose, onLogin }: TypingCardM
         ) : (
           <div className="w-full flex flex-wrap items-center justify-center gap-2">
             {card.status === 'ready' && (
-              <a className="btn-primary !py-2.5 text-sm" href={card.url} download={fileName}>
+              <a className="btn-primary !py-2.5 text-sm" href={card.url} download={fileName} onClick={() => track('card_save', 'save')}>
                 {t('card.save')}
               </a>
             )}

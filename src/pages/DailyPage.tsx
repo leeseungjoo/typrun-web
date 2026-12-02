@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { dailyApi, type DailyInfo } from '../api/daily';
 import { useAuth } from '../contexts/AuthContext';
 import DailyBoard from '../components/daily/DailyBoard';
+import DailyLoginHint from '../components/daily/DailyLoginHint';
 import { PlayIcon } from '../components/heist/HeistIcons';
 import '../components/heist/heistMenu.css';
 import { liveStreak, playedToday, readStreak } from '../lib/dailyStreak';
 import type { DailyGameCtx } from '../lib/dailyCtx';
+import { clearClaimIntent, hasClaimIntent } from '../lib/dailyClaim';
 import { sound } from '../lib/sound';
 import { heistSfx } from '../lib/heistSfx';
 
@@ -55,6 +57,29 @@ export default function DailyPage() {
       .catch((e: unknown) => { if (alive) setErr(e instanceof Error ? e.message : String(e)); });
     return () => { alive = false; };
   }, [authLoading, user?.seq, reloadKey]);
+
+  // 로그인하고 돌아왔으면 손님으로 친 오늘 기록을 내 이름으로 옮긴다 — 이 화면에서 로그인 버튼을 눌렀을 때만(lib/dailyClaim)
+  const [isClaimed, setIsClaimed] = useState(false);
+  const claimTriedRef = useRef(false);
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      clearClaimIntent(); // 로그인하지 않고 돌아왔다 = 로그인을 그만뒀다. 다음에 로그인하는 사람에게 표시가 쓰이지 않게 지운다
+      return;
+    }
+    if (!info || claimTriedRef.current) return;
+    if (!hasClaimIntent(info.date, info.category_seq)) return;
+    claimTriedRef.current = true;
+    dailyApi
+      .claim(info.date, info.category_seq)
+      .then((res) => {
+        clearClaimIntent();
+        if (!res.claimed) return;
+        setIsClaimed(true);
+        setReloadKey((k) => k + 1); // 순위표를 닉네임으로 다시 받는다
+      })
+      .catch(() => undefined); // 표시를 남겨 둔다 — 이 화면을 다시 열면 한 번 더 시도한다
+  }, [authLoading, user, info]);
 
   // 남은 시간 표시 — 자정이 지나면 새 도전을 다시 받는다
   useEffect(() => {
@@ -121,6 +146,7 @@ export default function DailyPage() {
             <ul className="hm-daily-facts">
               <li>{info.players > 0 ? t('daily.players', { count: info.players }) : t('daily.noPlayers')}</li>
               {info.me && <li className="is-accent">{t('daily.myRank', { rank: info.me.rank })}</li>}
+              {isClaimed && <li className="is-accent">{t('daily.claimed')}</li>}
               {streakLabel && <li className="is-accent">{streakLabel}</li>}
             </ul>
           </section>
@@ -148,16 +174,7 @@ export default function DailyPage() {
           </section>
 
           {!authLoading && !user && (
-            <p className="text-center text-xs text-white/70 mt-4 [word-break:keep-all]">
-              {t('daily.loginHint')}{' '}
-              <button
-                type="button"
-                className="underline underline-offset-2 font-bold hover:text-white"
-                onClick={() => nav('/login', { state: { from: '/daily' } })}
-              >
-                {t('daily.loginLink')}
-              </button>
-            </p>
+            <DailyLoginHint date={info.date} categorySeq={info.category_seq} hasRecord={!!info.me} className="mt-4" />
           )}
         </>
       )}
