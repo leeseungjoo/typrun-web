@@ -1,4 +1,5 @@
-/* 행사·렌탈 — 메인의 진입 알약(.hm-rental-entry)과 소개 페이지(/kiosk, .hr-*).
+/* 행사·렌탈 — 메인의 진입 알약(.hm-rental-entry)과 소개 페이지(.hr-*).
+   .hr-* 는 소개 페이지 공용 짜임 — 행사·렌탈(/kiosk)과 선생님용 교실 모드 안내(/school)가 같이 쓴다.
    색·재질은 heistMenu.css 의 변수(--hm-*)를 그대로 쓴다. */
 
 /* 메인 안내 줄 — 로그인 안내와 진입 알약을 나란히, 좁으면 두 줄 */
@@ -159,11 +160,98 @@
   gap: 12px;
   margin-top: 18px;
 }
+/* ── 선생님용 교실 모드 안내(/school) ── */
+/* 머리판 버튼 줄: [수업 만들기] | 학생 코드 입력 — 바닥선을 맞추고 사이를 점선으로 나눈다 */
+.hr-hero-actions--school { align-items: flex-end; gap: 16px 24px; }
+.hr-join {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-left: 24px;
+  border-left: 2px dashed rgba(11, 16, 38, 0.22);
+}
+.hr-join-label { font-size: 13px; font-weight: 800; color: var(--hm-muted); word-break: keep-all; }
+.hr-join-row { display: flex; gap: 8px; }
+.hr-join-input {
+  width: 9.5em;
+  min-width: 0;
+  height: 56px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 3px solid var(--hm-ink);
+  background: #fff;
+  color: var(--hm-ink);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.hr-join-input::placeholder { color: #9a9a8c; font-weight: 700; letter-spacing: 0.04em; text-transform: none; }
+.hr-join-input:focus-visible { outline: 3px solid var(--hm-teal); outline-offset: 2px; }
+.hr-join-input[aria-invalid='true'] { border-color: var(--hm-crimson-deep); }
+.hr-join-btn {
+  flex: none;
+  height: 56px;
+  padding: 0 20px;
+  border-radius: 14px;
+  border: 3px solid var(--hm-ink);
+  background: var(--hm-ink);
+  color: var(--hm-cream);
+  font-size: 17px;
+  font-weight: 900;
+  box-shadow: 0 4px 0 rgba(11, 16, 38, 0.35);
+  transition: background-color 120ms ease-out, transform 100ms ease-out, box-shadow 100ms ease-out;
+}
+.hr-join-btn:hover { background: #1c2553; }
+.hr-join-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(11, 16, 38, 0.35); }
+.hr-join-btn:focus-visible { outline: 3px solid var(--hm-teal); outline-offset: 3px; }
+.hr-join-err { margin: 0; font-size: 13px; font-weight: 800; color: var(--hm-crimson-deep); word-break: keep-all; }
+
+.hr-lead {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.72);
+  word-break: keep-all;
+}
+/* 리그 칩 — 누르면 그 리그로 간다 */
+.hr-use--link {
+  display: inline-block;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out, transform 100ms ease-out;
+}
+.hr-use--link:hover { background: rgba(28, 37, 83, 0.94); border-color: rgba(255, 176, 32, 0.6); transform: translateY(-1px); }
+.hr-use--link:active { transform: translateY(1px); }
+.hr-use--link:focus-visible { outline: 3px solid var(--hm-teal); outline-offset: 3px; }
+/* 어두운 판 위 글자 링크 */
+.hr-darklink {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--hm-amber);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+  border-radius: 4px;
+  word-break: keep-all;
+}
+.hr-darklink:hover { color: #fff; }
+.hr-darklink:focus-visible { outline: 3px solid var(--hm-teal); outline-offset: 3px; }
+.hr-school-bottom { text-align: center; }
+.hr-school-bottom .hm-btn { min-width: min(100%, 300px); padding-inline: 40px; }
+@media (max-width: 600px) {
+  .hr-join { width: 100%; padding-left: 0; border-left: 0; }
+  .hr-join-input { flex: 1; width: auto; }
+}
+
 @media (max-width: 480px) {
   .hr-bottom-actions { grid-template-columns: minmax(0, 1fr); }
   .hr-hero-actions .hm-btn { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hm-rental-entry { transition: none; }
+  .hm-rental-entry,
+  .hr-join-btn,
+  .hr-use--link { transition: none; }
 }
