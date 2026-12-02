@@ -8,7 +8,7 @@ import BannerSlot from '../components/BannerSlot';
 import RecordDelta from '../components/RecordDelta';
 import DailyEntry from '../components/daily/DailyEntry';
 import ChallengeSendModal from '../components/challenge/ChallengeSendModal';
-import HeistPose from '../components/heist/HeistPose';
+import HeistPose, { poseCastOf } from '../components/heist/HeistPose';
 import '../components/heist/heistMenu.css';
 import { SITE_THEME } from '../lib/theme';
 import { sound } from '../lib/sound';
@@ -191,6 +191,7 @@ export default function GameOverPage() {
   // 비회원 로그인 유도 판 — 있으면 넓은 화면에서 결과(왼쪽)·로그인(오른쪽) 두 칸으로 나눈다
   const hasGuestCta = !isPractice && !authLoading && !user;
   const pose = isNewBest ? 'cheer' : 'caught';
+  const poseCast = poseCastOf(readLastCast());
 
   // 한 화면에 다 들어오게(스크롤 없이) 배열한다(2026-11-17 사장): 점수·스탯을 한 묶음으로 줄이고,
   // 세로로 길던 로그인 판은 넓은 화면에선 옆 칸으로, 폰에선 소셜 버튼 3개를 한 줄로 눕힌다.
@@ -206,9 +207,9 @@ export default function GameOverPage() {
         {/* 결과: 포즈 → GAME OVER → 점수 → (저장 상태) → 스탯 4칸 */}
         <section className="flex flex-col items-center min-w-0">
           {/* 포즈 그림은 세로가 넉넉할 때만 — 낮은 화면에서는 뒤에서 달리는 도둑을 가리지 않게 뺀다 */}
-          {/* 도둑 포즈라 도둑으로 한 판에만 보여 준다(학생·병아리·신부로 한 판은 뒤의 달리는 장면이 그 캐릭터다) */}
-          {isHeist && readLastCast() === 'thief' && (
-            <HeistPose key={pose} pose={pose} className="h-24 md:h-28 [@media(max-height:860px)]:hidden" />
+          {/* 포즈 그림이 있는 캐릭터(도둑·탐험가)로 한 판에만 보여 준다(학생·병아리·신부로 한 판은 뒤의 달리는 장면이 그 캐릭터다) */}
+          {isHeist && poseCast && (
+            <HeistPose key={pose} pose={pose} cast={poseCast} className="h-24 md:h-28 [@media(max-height:860px)]:hidden" />
           )}
           <motion.h2
             initial={{ opacity: 0, y: -8 }}

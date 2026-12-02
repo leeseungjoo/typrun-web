@@ -1,7 +1,8 @@
 // 도둑 런 씬 그림 목록(매니페스트)과 로더.
 // 그림 파일이 아직 없는 칸은 null/빈 배열로 두면 씬이 임시 도형(heistPainters)으로 대신 그린다.
 // 새 그림이 들어오면 이 파일의 경로만 채우면 된다 — 씬 코드는 건드리지 않는다.
-// 프롬프트·파일 규격: 루트 레포 `디자인/20261117/도둑런_이미지_프롬프트_리스트.md`
+// 프롬프트·파일 규격: 루트 레포 `디자인/20261117/도둑런_이미지_프롬프트_리스트.md`,
+// 유적 배경·탐험가·미라는 `디자인/20261202/세계의유물_이미지_프롬프트_리스트.md`
 
 /** 한 개씩 흘려보내는 물체(건물·나무·소품). h = 화면 세로 대비 키. */
 export interface SpriteRef {
@@ -35,12 +36,18 @@ export interface HeistManifest {
  *   student = 학생 ← 나쁜 유혹 괴물(예방교육 리그)
  *   chick   = 병아리 ← 독수리(독수리 탈출·생초보)
  *   bride   = 신부 ← 신랑
+ *   explorer = 꼬마 탐험가 ← 꼬마 미라("세계의 유물" 리그·수업 게임, 2026-12-02). 배경도 유적으로 바뀐다
  */
-export type HeistCast = 'thief' | 'student' | 'chick' | 'bride';
+export type HeistCast = 'thief' | 'student' | 'chick' | 'bride' | 'explorer';
+
+/** 배경 묶음 — city = 밤 도시(기본) · relics = 달밤의 세계 유적. 캐릭터 쌍이 정한다(CastRef.scenery). */
+export type HeistScenery = 'city' | 'relics';
 
 export interface CastRef {
   runner: CharacterFramesRef;
   guard: CharacterFramesRef;
+  /** 이 쌍이 달리는 배경 */
+  scenery: HeistScenery;
   /** 쫓는 쪽이 손전등을 들었는지 — 위기 때 빛줄기를 그릴지 정한다(경비원만 해당). */
   hasFlashlight: boolean;
 }
@@ -90,6 +97,29 @@ export const HEIST_MANIFEST: HeistManifest = {
   loot: ['coin', 'diamond', 'ruby', 'goldbar', 'ring', 'cash', 'crown', 'key', 'sack'].map((n) => `/heist/loot/${n}.webp`),
 };
 
+// 달밤의 세계 유적 — 하늘·바닥은 도시와 같은 그림을 쓰고, 지나가는 건물·먼 실루엣·튀어나오는 그림만 바꾼다.
+// h 는 도시 건물과 같은 방식(시트의 픽셀 키에 비례)으로 매기되 유적이 작아 보이지 않게 조금 키웠다.
+const R = '/heist/ruins';
+const RUIN_H_PER_PX = 0.00056;
+const ruin = (name: string, pixelHeight: number): SpriteRef => ({ src: `${R}/${name}.webp`, h: pixelHeight * RUIN_H_PER_PX });
+const CITY_ONLY_PROPS = ['lamp', 'traffic', 'hydrant', 'bin', 'mailbox', 'bench']; // 가로등·신호등 같은 도시 소품은 유적에 세우지 않는다
+
+export const RELICS_MANIFEST: HeistManifest = {
+  ...HEIST_MANIFEST,
+  skyline: '/heist/bg/skyline_wonders.webp',
+  buildings: [
+    ruin('pyramid', 401), ruin('parthenon', 442), ruin('cheomseongdae', 435),
+    ruin('colosseum', 469), ruin('tajmahal', 510), ruin('moai', 387),
+    ruin('maya', 420), ruin('greatwall', 413), ruin('angkor', 467),
+    ruin('dabotap', 496), ruin('stonehenge', 444), ruin('petra', 480),
+  ],
+  near: HEIST_MANIFEST.near.filter((s) => !CITY_ONLY_PROPS.some((prop) => s.src.endsWith(`/${prop}.webp`))),
+  // 단어를 맞힐 때 튀어나오는 유물(금관·황금 가면·청자·항아리·글자판 돌·청동 종·옥 가면·흙 병사·금 풍뎅이)
+  loot: ['crown', 'mask', 'celadon', 'amphora', 'tablet', 'bell', 'jade', 'warrior', 'scarab'].map((n) => `/heist/relics/${n}.webp`),
+};
+
+const SCENERY_MANIFESTS: Record<HeistScenery, HeistManifest> = { city: HEIST_MANIFEST, relics: RELICS_MANIFEST };
+
 // 캐릭터 쌍별 프레임 — 달리기 4 · 점프(도약·낙하) · 넘어짐(휘청·엎어짐), 쫓는 쪽은 달리기 4.
 // 쫓는 쪽은 달리는 쪽과 같은 픽셀 배율로 맞춰 변환했다(씬이 두 그림의 픽셀 높이 비로 크기를 정한다).
 const castFrames = (cast: string): CastRef['runner'] => ({
@@ -101,11 +131,13 @@ export const HEIST_CASTS: Record<HeistCast, CastRef> = {
   thief: {
     runner: { run: frames('thief', 'run', 4), jump: frames('thief', 'jump', 2), trip: frames('thief', 'trip', 2) },
     guard: { run: frames('guard', 'run', 4) },
+    scenery: 'city',
     hasFlashlight: true,
   },
-  student: { runner: castFrames('student'), guard: { run: frames('cast/student', 'chase', 4) }, hasFlashlight: false },
-  chick: { runner: castFrames('chick'), guard: { run: frames('cast/chick', 'chase', 4) }, hasFlashlight: false },
-  bride: { runner: castFrames('bride'), guard: { run: frames('cast/bride', 'chase', 4) }, hasFlashlight: false },
+  student: { runner: castFrames('student'), guard: { run: frames('cast/student', 'chase', 4) }, scenery: 'city', hasFlashlight: false },
+  chick: { runner: castFrames('chick'), guard: { run: frames('cast/chick', 'chase', 4) }, scenery: 'city', hasFlashlight: false },
+  bride: { runner: castFrames('bride'), guard: { run: frames('cast/bride', 'chase', 4) }, scenery: 'city', hasFlashlight: false },
+  explorer: { runner: castFrames('explorer'), guard: { run: frames('cast/explorer', 'chase', 4) }, scenery: 'relics', hasFlashlight: false },
 };
 
 export interface LoadedSprite {
@@ -185,17 +217,18 @@ async function loadFrames(ref: CharacterFramesRef | null): Promise<LoadedFrames 
 type SceneryAssets = Omit<HeistAssets, 'runner' | 'guard' | 'hasFlashlight'>;
 type CastAssets = Pick<HeistAssets, 'runner' | 'guard' | 'hasFlashlight'>;
 
-let sceneryCached: Promise<SceneryAssets> | null = null;
+const sceneryCached = new Map<HeistScenery, Promise<SceneryAssets>>();
 const castCached = new Map<HeistCast, Promise<CastAssets>>();
 // 다 받은 결과 — 다음에 씬이 뜰 때 기다리지 않고 바로 쓴다(peekHeistAssets)
-let sceneryReady: SceneryAssets | null = null;
+const sceneryReady = new Map<HeistScenery, SceneryAssets>();
 const castReady = new Map<HeistCast, CastAssets>();
 
-/** 배경 그림(하늘·건물·나무·바닥·전리품) — 캐릭터 쌍과 무관하게 한 번만 받는다. */
-function loadScenery(): Promise<SceneryAssets> {
-  if (sceneryCached) return sceneryCached;
-  const manifest = HEIST_MANIFEST;
-  sceneryCached = (async (): Promise<SceneryAssets> => {
+/** 배경 그림(하늘·건물·나무·바닥·전리품) — 배경 묶음마다 한 번만 받는다(같은 파일은 브라우저가 다시 받지 않는다). */
+function loadScenery(kind: HeistScenery): Promise<SceneryAssets> {
+  const hit = sceneryCached.get(kind);
+  if (hit) return hit;
+  const manifest = SCENERY_MANIFESTS[kind];
+  const job = (async (): Promise<SceneryAssets> => {
     const [sky, skyline, buildingStrip, buildings, hedge, near, groundImg, loot] = await Promise.all([
       loadImage(manifest.sky),
       loadImage(manifest.skyline),
@@ -209,11 +242,12 @@ function loadScenery(): Promise<SceneryAssets> {
     const ground = groundImg && manifest.ground ? { img: groundImg, feetInset: manifest.ground.feetInset } : null;
     const scenery: SceneryAssets = { sky, skyline, buildingStrip, buildings, hedge, near, ground, loot };
     // 하늘·바닥을 못 받았으면(회선 끊김 등) 기억해 두지 않는다 — 다음에 씬이 뜰 때 다시 받는다
-    if (sky && ground) sceneryReady = scenery;
-    else sceneryCached = null;
+    if (sky && ground) sceneryReady.set(kind, scenery);
+    else sceneryCached.delete(kind);
     return scenery;
   })();
-  return sceneryCached;
+  sceneryCached.set(kind, job);
+  return job;
 }
 
 /** 캐릭터 쌍 그림 — 쓰는 쌍만 받는다(쌍마다 한 번). */
@@ -236,11 +270,12 @@ function loadCast(cast: HeistCast): Promise<CastAssets> {
 /** 이미 다 받아 둔 그림이 있으면 바로 돌려준다(없으면 null). 씬이 다시 뜰 때 깜빡이지 않게 하는 용도. */
 export function peekHeistAssets(cast: HeistCast = 'thief'): HeistAssets | null {
   const characters = castReady.get(cast);
-  return sceneryReady && characters ? { ...sceneryReady, ...characters } : null;
+  const scenery = sceneryReady.get(HEIST_CASTS[cast].scenery);
+  return scenery && characters ? { ...scenery, ...characters } : null;
 }
 
 /** 씬 그림 전체 로드(배경 1회 + 캐릭터 쌍별 1회, 이후 캐시). 절대 reject 하지 않는다. */
 export async function loadHeistAssets(cast: HeistCast = 'thief'): Promise<HeistAssets> {
-  const [scenery, characters] = await Promise.all([loadScenery(), loadCast(cast)]);
+  const [scenery, characters] = await Promise.all([loadScenery(HEIST_CASTS[cast].scenery), loadCast(cast)]);
   return { ...scenery, ...characters };
 }

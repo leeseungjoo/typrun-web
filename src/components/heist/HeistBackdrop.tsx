@@ -10,6 +10,14 @@ import { readLastCast } from '../game/heist/heistCast';
 import './heistMenu.css';
 
 const KEYART_SRC = '/heist/bg/keyart.webp';
+// 선생님 안내·수업 만들기(/school…)와 수업 화면(/class/…)은 "세계의 유물" 그림 — 교실 화면에 도둑 그림을 깔지 않는다(2026-12-02)
+const RELICS_KEYART_SRC = '/heist/bg/keyart_relics.webp';
+const RELICS_PREFIXES = ['/school', '/class/'];
+
+/** 이 주소의 배경 키아트. */
+export function keyArtFor(pathname: string): string {
+  return RELICS_PREFIXES.some((p) => pathname.startsWith(p)) ? RELICS_KEYART_SRC : KEYART_SRC;
+}
 const STAR_COUNT = 44;
 const SKY_BOTTOM_PCT = 48; // 그림에서 하늘이 끝나는 높이(%). 별은 이 위에만 뿌린다
 
@@ -68,10 +76,12 @@ export default function HeistBackdrop() {
     );
   }
 
-  return <KeyArtBackdrop tone={tone} />;
+  // key = 그림이 바뀌는 화면으로 넘어갈 때 '그림을 못 받았다' 상태가 따라가지 않게 새로 만든다
+  const src = keyArtFor(pathname);
+  return <KeyArtBackdrop key={src} tone={tone} src={src} />;
 }
 
-function KeyArtBackdrop({ tone }: { tone: 'page' | 'quiet' }) {
+function KeyArtBackdrop({ tone, src }: { tone: 'page' | 'quiet'; src: string }) {
   const stars = useMemo(buildStars, []);
   // 그림을 못 받으면(오프라인·경로 오류) 깨진 그림 표시 대신 밤하늘 바탕만 남긴다
   const [isArtBroken, setIsArtBroken] = useState(false);
@@ -79,7 +89,7 @@ function KeyArtBackdrop({ tone }: { tone: 'page' | 'quiet' }) {
   return (
     <div className="hm-backdrop" data-tone={tone} aria-hidden="true">
       {!isArtBroken && (
-        <img className="hm-backdrop-art" src={KEYART_SRC} alt="" decoding="async" draggable={false} onError={() => setIsArtBroken(true)} />
+        <img className="hm-backdrop-art" src={src} alt="" decoding="async" draggable={false} onError={() => setIsArtBroken(true)} />
       )}
       {stars.map((s, i) => (
         <span

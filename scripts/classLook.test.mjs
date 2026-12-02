@@ -6,9 +6,14 @@ import { CLASS_ONLY_LEAGUE_CODES, listedLeagues } from '../src/lib/leagueList.ts
 
 test('수업 게임에서는 도둑이 주인공으로 나오지 않는다', () => {
   assert.equal(castForLeague('ko_words'), 'thief');
-  assert.equal(castForClass('ko_words'), 'student');
-  assert.equal(castForClass('eng_elem_high'), 'student');
-  assert.equal(castForClass(undefined), 'student');
+  assert.equal(castForClass('ko_words'), 'explorer');
+  assert.equal(castForClass('eng_elem_high'), 'explorer');
+  assert.equal(castForClass(undefined), 'explorer');
+});
+
+test('세계의 유물 리그는 탐험가가 달린다', () => {
+  assert.equal(castForLeague('world_relics'), 'explorer');
+  assert.equal(castForClass('world_relics'), 'explorer');
 });
 
 test('제 캐릭터가 있는 리그는 수업에서도 그 캐릭터다', () => {

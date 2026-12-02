@@ -12,6 +12,8 @@ const LEAGUE_ART_CODES: ReadonlySet<string> = new Set<string>([
   'ko_basic', 'eng_elem_low', 'ko_words', 'eagle_escape', 'eng_elem_high', 'senior', 'ai_literacy', 'idol', 'world_city',
   // 묶음 B (2026-11-17)
   'anti_gambling', 'prev_school_violence', 'prev_cyber_violence', 'digital_citizen', 'prev_drug', 'en_basic', 'en_animals', 'en_movies',
+  // 세계의 유물 (2026-12-02)
+  'world_relics',
 ]);
 
 /** 리그 카드에 놓을 삽화 경로. 삽화가 없는 리그는 기본 삽화. */
