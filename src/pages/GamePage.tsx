@@ -92,13 +92,19 @@ const PRACTICE_INITIAL_HP = 5;        // 연습 리그는 생명 5개로 시작
 const SUPER_SPAWN_MUL = 5.0;   // 리젠 간격 ×5 → 시작 약 10초 / 후반 약 3.5초 (덜 자주)
 // 낙하 속도는 연습 리그와 같게 — 그 절반(옛 0.3)은 화면을 내려오는 데 80초라 너무 느렸다(2026-11-11). 쉬움은 리젠 간격으로 낸다
 const SUPER_SPEED_MUL = PRACTICE_SPEED_MUL;
-// 생초보: 화면이 비면 리젠 간격(최대 10초)을 기다리지 않고 곧바로 다음 단어를 낸다. 터지는 연출이 보일 만큼만 쉰다
-const SUPER_EMPTY_RESPAWN_MS = 300;
+// 화면이 비면 리젠 간격을 기다리지 않고 곧바로 다음 단어를 낸다. 터지는 연출이 보일 만큼만 쉰다.
+// 처음엔 생초보 전용이었고(간격이 최대 10초라) 2026-12-03 부터 모든 리그 — 판 끝 간격을 늘리면서
+// 빨리 치는 사람이 단어를 기다리며 쉬지 않게 했다(사장: "고수들은 글자 없어지면 바로 또 나올 거니까")
+const EMPTY_RESPAWN_MS = 300;
 const SUPER_INITIAL_HP = 5;           // 생초보도 생명 5개
 const INITIAL_HP = 5;
 const MAX_HP = 8;
+// 단어가 나오는 간격(ms) — 판 시작 → 판 끝. 일반 리그의 판 끝 간격은 2026-12-03 에 0.7초 → 1초로 늘렸다:
+// 0.7초면 한 판(90초)에 73개쯤 나와 250타쯤 치는 사람은 낙하 속도를 낮춰도 끝까지 못 버틴다(1초면 62개쯤).
+// 연습·초보 리그는 이미 간격 배율로 쉽게 맞춰 둔 값이라 예전 0.7초 기준 그대로 둔다
 const SPAWN_MS_START = 2000;
-const SPAWN_MS_MIN = 700;
+const SPAWN_MS_MIN = 1000;
+const EASY_SPAWN_MS_MIN = 700;
 // 낙하 속도(%/초) — 판 시작 → 판 끝. 지금 3.08 → 7
 const SPEED_START = 4.4 * FALL_SCALE;
 const SPEED_MAX = 10 * FALL_SCALE;
@@ -475,7 +481,8 @@ export default function GamePage() {
       const p = Math.min(1, tAcc / (isSuperBeginner ? SUPER_RAMP_SEC : effectiveDuration));
       const spawnMul = isSuperBeginner ? SUPER_SPAWN_MUL : isPractice ? PRACTICE_SPAWN_MUL : 1;
       const fallMul = isSuperBeginner ? SUPER_SPEED_MUL : isPractice ? PRACTICE_SPEED_MUL : 1;
-      const spawnMs = (SPAWN_MS_START - (SPAWN_MS_START - SPAWN_MS_MIN) * p) * spawnMul;
+      const spawnMsMin = isSuperBeginner || isPractice ? EASY_SPAWN_MS_MIN : SPAWN_MS_MIN;
+      const spawnMs = (SPAWN_MS_START - (SPAWN_MS_START - spawnMsMin) * p) * spawnMul;
       const baseSpeed = (SPEED_START + (SPEED_MAX - SPEED_START) * p) * fallMul;
 
       // 활성 효과에 따른 속도 배율 (freeze > slow > speedup 순 우선)
@@ -515,9 +522,9 @@ export default function GamePage() {
         return next;
       });
 
-      // 생초보: 화면이 빈 채로 잠깐 지나면 리젠 간격과 무관하게 바로 한 단어를 낸다
+      // 화면이 빈 채로 잠깐 지나면 리젠 간격과 무관하게 바로 한 단어를 낸다(모든 리그)
       emptyAcc = activeRef.current.length === 0 ? emptyAcc + dt * 1000 : 0;
-      const isEmptyRespawn = isSuperBeginner && emptyAcc >= SUPER_EMPTY_RESPAWN_MS;
+      const isEmptyRespawn = emptyAcc >= EMPTY_RESPAWN_MS;
       if (spawnAcc >= spawnMs || isEmptyRespawn) {
         spawnAcc = 0;
         emptyAcc = 0;
