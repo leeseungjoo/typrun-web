@@ -84,9 +84,9 @@ export const INITIAL_HP = 8; // 기획 2026-06-15: 기본 8
 export const MAX_HP = 10; // 힐로 최대 10
 const SPAWN_MS_START = 1430; // 단판(2000)의 약 1.4배 빈도(수정요청4: 2배→1.4배)
 const SPAWN_MS_MIN = 500; // 단판(700)의 약 1.4배 빈도
-// 낙하 속도(%/초) — 일반 게임(pages/GamePage.tsx)과 같은 값. 2026-12-03 현재 속도의 80% 로 낮춤(예전 4.4 → 10)
-const SPEED_START = 3.52; // 4.4 × 0.8
-const SPEED_MAX = 8;      // 10 × 0.8
+// 낙하 속도(%/초) — 일반 게임(pages/GamePage.tsx 의 FALL_SCALE)과 같은 값. 2026-12-03 원래(4.4 → 10)의 0.7배
+const SPEED_START = 3.08; // 4.4 × 0.7
+const SPEED_MAX = 7;      // 10 × 0.7
 const BOTTOM_Y = 105;
 const COMBO_TIMEOUT_MS = 4000;
 const COMBO_SPAWN_FACTOR = 2.0;

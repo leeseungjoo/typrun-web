@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { detectLocale, initI18n, migrateLocationIfNeeded } from './i18n';
+import { warmFonts } from './lib/warmFonts';
 import './index.css';
 
 // 컷오버: 구 해시 딥링크(#/...)·/en 별칭·저장된 ko 선호를 정규 경로로 교정.
@@ -12,6 +13,7 @@ if (!migrateLocationIfNeeded()) {
   const { locale, basename } = detectLocale();
   initI18n(locale);
   document.documentElement.lang = locale;
+  warmFonts();
 
   // 초대링크 ?ref=<N> 보관(가입 시 사용). path 쿼리 + 잔존 해시 쿼리 모두 수용.
   try {

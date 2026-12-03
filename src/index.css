@@ -2,10 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 폰트 두 종은 index.html 이 미리 받는다(preload) — 처음 쓰이는 순간에 받기 시작하면 글자가 기본 글꼴로 먼저
+   나왔다가 바뀌어 '튄다'(2026-12-03 사장). 아래 주소를 바꾸면 index.html 의 preload 주소도 같이 바꿀 것 */
+
+/* 본문 폰트 — Pretendard 가변 폰트 한 파일(굵기 전부). 예전에는 굵기마다 따로(각 770KB쯤) 쓰일 때 받았다 */
+@font-face {
+  font-family: 'Pretendard';
+  src: url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/variable/woff2/PretendardVariable.woff2') format('woff2-variations');
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* 임팩트 숫자용 폰트 — 점수/콤보/팝업 (Bangers) */
 @font-face {
   font-family: 'Bangers';
-  src: url('./assets/fonts/Bangers-Regular.ttf') format('truetype');
+  src: url('./assets/fonts/Bangers-Regular.woff2') format('woff2'),
+       url('./assets/fonts/Bangers-Regular.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
   font-display: swap;

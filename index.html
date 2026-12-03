@@ -48,10 +48,16 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- 폰트 미리 받기 — 주소는 src/index.css 의 @font-face 와 글자 하나까지 같아야 한다(다르면 두 번 받는다) -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link
-      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
-      rel="stylesheet"
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/variable/woff2/PretendardVariable.woff2"
     />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/assets/fonts/Bangers-Regular.woff2" />
     <!-- 타자 테스트 본문용 — 나눔고딕 -->
     <link
       href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap"

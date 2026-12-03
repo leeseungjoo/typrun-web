@@ -81,9 +81,12 @@ const DAILY_SPAWN_SALT = 0x9e3779b1;
 const DAILY_FX_SALT = 0x85ebca6b;
 // 연습 리그(is_ranking_league='N') 보정 — 기본 연습: 리젠을 지금보다 1.5배 빠르게
 const PRACTICE_SPAWN_MUL = 2.0 / 1.5; // ≈1.333 (기존 2.0 → 리젠 1.5배 빠르게, 간격 짧아짐)
-// 낙하 속도 — 일반 리그의 0.75배. 2026-12-03 일반 속도를 80% 로 낮출 때 연습·초보의 실제 속도는
-// 그대로 두려고 0.6 → 0.75 로 맞췄다(0.6 × 예전 = 0.75 × 지금). 이미 느린 리그까지 더 늦추면 지루하다
-const PRACTICE_SPEED_MUL = 0.75;
+// 일반 리그 낙하 속도를 원래(4.4 → 10 %/초)의 몇 배로 낼지 — 2026-12-03 사장: "난이도가 좀 있네" 로 0.8,
+// 같은 날 "그래도 빠르다, 조금만 더" 로 0.7. 배틀(hooks/useBattleEngine.ts)은 숫자를 따로 적어 두니 같이 바꿀 것
+const FALL_SCALE = 0.7;
+// 연습·초보 리그의 낙하 속도는 원래 속도의 0.6배로 고정 — 일반 속도를 낮춰도 실제 속도가 변하지 않게
+// FALL_SCALE 로 나눠 상쇄한다(이미 느린 리그까지 더 늦추면 지루하다)
+const PRACTICE_SPEED_MUL = 0.6 / FALL_SCALE;
 const PRACTICE_INITIAL_HP = 5;        // 연습 리그는 생명 5개로 시작
 // 생초보 모드(is_super_beginner='Y') — 아이용, 천천히 + 한 번에 1~2개만
 const SUPER_SPAWN_MUL = 5.0;   // 리젠 간격 ×5 → 시작 약 10초 / 후반 약 3.5초 (덜 자주)
@@ -96,10 +99,9 @@ const INITIAL_HP = 5;
 const MAX_HP = 8;
 const SPAWN_MS_START = 2000;
 const SPAWN_MS_MIN = 700;
-// 낙하 속도(%/초) — 2026-12-03 사장: "난이도가 좀 있네, 현재 속도의 80% 로". 예전 4.4 → 10
-// 배틀(hooks/useBattleEngine.ts)도 같은 값을 쓴다 — 바꿀 때 같이 바꿀 것
-const SPEED_START = 3.52;  // 4.4 × 0.8
-const SPEED_MAX = 8;       // 10 × 0.8
+// 낙하 속도(%/초) — 판 시작 → 판 끝. 지금 3.08 → 7
+const SPEED_START = 4.4 * FALL_SCALE;
+const SPEED_MAX = 10 * FALL_SCALE;
 const BOTTOM_Y = 105; // 단어가 죽는 위치(%) — 글자가 화면 밖으로 완전히 나간 뒤 미스
 // 단어가 태어나는 위치 — 상단 HUD(dim+blur 바) 바로 아래. HUD 뒤에서 시작하면 글자가 흐려져 안 읽힌다
 const SPAWN_GAP_PX = 16;      // HUD 아랫변과 단어 사이 여백(아이템 '?' 배지가 위로 12px 튀어나옴)
