@@ -51,6 +51,7 @@ import {
   type ActiveEffect,
 } from '../lib/items';
 import { itemHint, itemName } from '../lib/itemText';
+import { POPUP_BOX_FIT, WORD_BOX_FIT, WORD_TEXT_FIT, fieldAnchor, olderOnTop } from '../lib/fieldAnchor';
 
 interface ActiveWord {
   id: number;
@@ -1224,16 +1225,16 @@ export default function GamePage() {
         <StageAnnounce stage={announcedStage} stageIndex={stageIndex} stageCount={stages?.length ?? 0} isHeist={isHeist} />
 
         <AnimatePresence>
-          {active.map((a) => (
+          {olderOnTop(active).map((a) => (
             <motion.div
               key={a.id}
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.5, y: -20 }}
               transition={{ duration: 0.15 }}
-              className={`absolute -translate-x-1/2 select-none pointer-events-none transition-[filter] duration-200${isHeist && a.y < HEIST_WORD_FRONT_UNTIL ? ' z-30' : ''}`}
+              className={`absolute ${WORD_BOX_FIT} select-none pointer-events-none transition-[filter] duration-200${isHeist && a.y < HEIST_WORD_FRONT_UNTIL ? ' z-30' : ''}`}
               style={{
-                left: `${a.x}%`,
+                ...fieldAnchor(a.x),
                 top: `${a.y}%`,
                 filter: effects.some((e) => e.effect === 'blur') ? 'blur(6px)' : 'none',
               }}
@@ -1243,7 +1244,8 @@ export default function GamePage() {
                   initial={{ scale: 0.6, opacity: 0 }}
                   animate={{ scale: [1, 1.15, 1], opacity: 1 }}
                   transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-                  className="absolute -top-3 left-1/2 -translate-x-1/2 w-7 h-7 rounded-full bg-yellow-400/80 text-black flex items-center justify-center text-sm font-black shadow-[0_0_12px_rgba(250,200,0,0.8)]"
+                  style={{ x: '-50%' }}
+                  className="absolute -top-3 left-1/2 w-7 h-7 rounded-full bg-yellow-400/80 text-black flex items-center justify-center text-sm font-black shadow-[0_0_12px_rgba(250,200,0,0.8)]"
                 >
                   ?
                 </motion.div>
@@ -1256,7 +1258,7 @@ export default function GamePage() {
                 }`}
               >
                 {/* 낙하 글자 크기는 모든 테마 공통 30px. 2026-11-17 도둑 런만 70%(21px)로 줄였다가 운영 화면에서 너무 작아 같은 날 되돌림 */}
-                <div className="text-3xl font-bold">{a.word.word}</div>
+                <div className={`text-3xl font-bold ${WORD_TEXT_FIT}`}>{a.word.word}</div>
               </div>
             </motion.div>
           ))}
@@ -1279,14 +1281,14 @@ export default function GamePage() {
                 times: hasMeaning ? [0, 0.1, 0.78, 1] : [0, 0.15, 0.7, 1],
                 ease: 'easeOut',
               }}
-              className="absolute -translate-x-1/2 pointer-events-none z-20 flex flex-col items-center"
-              style={{ left: `${p.x}%`, top: `${p.y}%` }}
+              className={`absolute ${POPUP_BOX_FIT} pointer-events-none z-20 flex flex-col items-center`}
+              style={{ ...fieldAnchor(p.x), top: `${p.y}%` }}
             >
               <span className="font-impact text-3xl text-yellow-300 drop-shadow-[0_0_8px_rgba(255,200,0,0.7)]">
                 +{p.value.toLocaleString()}
               </span>
               {hasMeaning && (
-                <span className="mt-1 px-2 py-0.5 rounded-md bg-black/60 border border-white/15 text-white text-sm font-bold whitespace-nowrap">
+                <span className={`mt-1 px-2 py-0.5 rounded-md bg-black/60 border border-white/15 text-white text-sm font-bold ${WORD_TEXT_FIT}`}>
                   {p.meaning}
                 </span>
               )}

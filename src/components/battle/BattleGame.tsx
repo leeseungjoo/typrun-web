@@ -7,6 +7,7 @@ import { clearScore } from '../../lib/score';
 import { canonicalPool, computeSpawn } from '../../lib/battleSpawn';
 import { ITEM_POOL, type ItemEffect } from '../../lib/items';
 import { itemHint, itemName } from '../../lib/itemText';
+import { POPUP_BOX_FIT, WORD_BOX_FIT, WORD_TEXT_FIT, fieldAnchor, olderOnTop } from '../../lib/fieldAnchor';
 import { useBattleEngine, INITIAL_HP } from '../../hooks/useBattleEngine';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 import type { BattleSocket } from '../../lib/battleSocket';
@@ -462,15 +463,15 @@ export default function BattleGame({
         style={{ bottom: 150 + kbInset }}
       >
         <AnimatePresence>
-          {eng.active.map((a) => (
+          {olderOnTop(eng.active).map((a) => (
             <motion.div
               key={a.id}
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.5, y: -20 }}
               transition={{ duration: 0.15 }}
-              className="absolute -translate-x-1/2 select-none pointer-events-none transition-[filter] duration-200"
-              style={{ left: `${a.x}%`, top: `${a.y}%`, filter: blurOn ? 'blur(6px)' : 'none' }}
+              className={`absolute ${WORD_BOX_FIT} select-none pointer-events-none transition-[filter] duration-200`}
+              style={{ ...fieldAnchor(a.x), top: `${a.y}%`, filter: blurOn ? 'blur(6px)' : 'none' }}
             >
               {a.item && (
                 <span className="absolute -top-3 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-yellow-400/80 text-black flex items-center justify-center text-xs font-black shadow-[0_0_10px_rgba(250,200,0,0.8)]">
@@ -482,7 +483,7 @@ export default function BattleGame({
                   a.item ? 'bg-yellow-400/10 border-yellow-400/60' : a.id < 0 ? 'bg-red-500/15 border-red-400/50' : 'bg-white/10 border-white/20'
                 }`}
               >
-                <div className="text-2xl md:text-3xl font-bold">{a.word.word}</div>
+                <div className={`text-2xl md:text-3xl font-bold ${WORD_TEXT_FIT}`}>{a.word.word}</div>
               </div>
             </motion.div>
           ))}
@@ -503,8 +504,8 @@ export default function BattleGame({
               times: p.meaning ? [0, 0.1, 0.78, 1] : [0, 0.15, 0.7, 1],
               ease: 'easeOut',
             }}
-            className="absolute -translate-x-1/2 pointer-events-none z-20 flex flex-col items-center"
-            style={{ left: `${p.x}%`, top: `${p.y}%` }}
+            className={`absolute ${POPUP_BOX_FIT} pointer-events-none z-20 flex flex-col items-center`}
+            style={{ ...fieldAnchor(p.x), top: `${p.y}%` }}
           >
             <span
               className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full mb-0.5 ${
@@ -521,7 +522,7 @@ export default function BattleGame({
               +{p.value.toLocaleString()}
             </span>
             {p.meaning && (
-              <span className="mt-1 px-2 py-0.5 rounded-md bg-black/60 border border-white/15 text-white text-sm font-bold whitespace-nowrap">
+              <span className={`mt-1 px-2 py-0.5 rounded-md bg-black/60 border border-white/15 text-white text-sm font-bold ${WORD_TEXT_FIT}`}>
                 {p.meaning}
               </span>
             )}
