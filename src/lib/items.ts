@@ -1,4 +1,5 @@
 // 아이템 정의 — 단판(GamePage)·배틀(useBattleEngine) 공용 단일 소스.
+// 이름·설명은 여기 두지 않는다 — 사전(i18n items.*)에 있고 lib/itemText.ts 로 꺼낸다(영어 화면에 한국어가 나오지 않게).
 // positive 플래그가 핵심: 배틀에선 positive=자기 버프, negative(positive:false)=상대 공격으로 발사한다.
 // ⚠ 부스터 배율·저격/폭탄 점수·콤보부스트·시간연장은 API 서버의 점수 검증(typrain-server/src/lib/scoreGuard.ts)에
 //   사본이 있다. 더 후하게 바꾸면 서버 사본도 같이 바꿔 먼저 배포할 것 — 안 그러면 정상 기록이 저장 거부된다.
@@ -12,9 +13,7 @@ export type ItemEffect =
 
 export interface ItemDef {
   effect: ItemEffect;
-  name: string;
   icon: string;
-  hint: string;
   slot: boolean;   // true = 인벤토리 저장, false = 즉시 발동
   weight: number;  // 드롭 가중치
   positive: boolean; // true = 자기 버프 / false = 상대 공격(배틀)
@@ -51,20 +50,20 @@ export const WORD_BURST_COUNT = 4;
 
 export const ITEM_POOL: ItemDef[] = [
   // ===== 슬롯 (1~5 키 발동) =====
-  { effect: 'slow_motion',  name: '슬로우',     icon: '🐢',   slot: true,  positive: true,  weight: 10, hint: '6초간 낙하 60% 감속' },
-  { effect: 'freeze',       name: '프리즈',     icon: '🧊',   slot: true,  positive: true,  weight: 7,  hint: '3초간 모두 정지' },
-  { effect: 'booster',      name: '부스터',     icon: '⚡',   slot: false, positive: true,  weight: 8,  hint: '10초간 점수 x10 (즉시 발동)' },
-  { effect: 'clear_all',    name: '폭탄',       icon: '💣',   slot: true,  positive: true,  weight: 6,  hint: '화면 단어 폭파 + 점수 보너스 (배틀: 랜덤 최대 5개·콤보 반영)' },
-  { effect: 'time_extend',  name: '시간연장',   icon: '⏰',   slot: true,  positive: true,  weight: 6,  hint: '게임 시간 +10초' },
-  { effect: 'shield',       name: '방어막',     icon: '🛡',   slot: true,  positive: true,  weight: 7,  hint: '다음 miss 1회 무효' },
-  { effect: 'snipe',        name: '저격',       icon: '🎯',   slot: true,  positive: true,  weight: 6,  hint: '가장 아래 단어 1개 즉시 폭파 (+100)' },
-  { effect: 'combo_boost',  name: '콤보부스트', icon: '💎',   slot: true,  positive: true,  weight: 5,  hint: '콤보 즉시 +5' },
+  { effect: 'slow_motion',  icon: '🐢',   slot: true,  positive: true,  weight: 10 },
+  { effect: 'freeze',       icon: '🧊',   slot: true,  positive: true,  weight: 7 },
+  { effect: 'booster',      icon: '⚡',   slot: false, positive: true,  weight: 8 },
+  { effect: 'clear_all',    icon: '💣',   slot: true,  positive: true,  weight: 6 },
+  { effect: 'time_extend',  icon: '⏰',   slot: true,  positive: true,  weight: 6 },
+  { effect: 'shield',       icon: '🛡',   slot: true,  positive: true,  weight: 7 },
+  { effect: 'snipe',        icon: '🎯',   slot: true,  positive: true,  weight: 6 },
+  { effect: 'combo_boost',  icon: '💎',   slot: true,  positive: true,  weight: 5 },
   // ===== 즉시 발동 (배틀에선 negative=상대에게 발사) =====
-  { effect: 'heal',         name: '힐',         icon: '❤️‍🩹', slot: false, positive: true,  weight: 8,  hint: 'HP +1' },
-  { effect: 'blur',         name: '블러',       icon: '👁‍🗨', slot: false, positive: false, weight: 6,  hint: '5초간 단어 흐림(상대에게)' },
-  { effect: 'speedup',      name: '가속',       icon: '💨',   slot: false, positive: false, weight: 6,  hint: '3초간 낙하 1.5배(상대에게)' },
-  { effect: 'word_burst',   name: '단어폭주',   icon: '🌪',   slot: false, positive: false, weight: 5,  hint: '즉시 4개 추가 스폰(상대에게)' },
-  { effect: 'combo_break',  name: '콤보붕괴',   icon: '🥚',   slot: false, positive: false, weight: 5,  hint: '콤보 즉시 0(상대에게)' },
+  { effect: 'heal',         icon: '❤️‍🩹', slot: false, positive: true,  weight: 8 },
+  { effect: 'blur',         icon: '👁‍🗨', slot: false, positive: false, weight: 6 },
+  { effect: 'speedup',      icon: '💨',   slot: false, positive: false, weight: 6 },
+  { effect: 'word_burst',   icon: '🌪',   slot: false, positive: false, weight: 5 },
+  { effect: 'combo_break',  icon: '🥚',   slot: false, positive: false, weight: 5 },
 ];
 
 const TOTAL_WEIGHT = ITEM_POOL.reduce((sum, it) => sum + it.weight, 0);

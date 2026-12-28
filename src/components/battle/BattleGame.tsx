@@ -6,6 +6,7 @@ import { api } from '../../api/client';
 import { clearScore } from '../../lib/score';
 import { canonicalPool, computeSpawn } from '../../lib/battleSpawn';
 import { ITEM_POOL, type ItemEffect } from '../../lib/items';
+import { itemHint, itemName } from '../../lib/itemText';
 import { useBattleEngine, INITIAL_HP } from '../../hooks/useBattleEngine';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 import type { BattleSocket } from '../../lib/battleSocket';
@@ -542,7 +543,7 @@ export default function BattleGame({
               const remain = Math.max(0, (e.endsAt - performance.now()) / 1000);
               return (
                 <span key={e.id} className="text-xs px-2 py-0.5 rounded-full border border-white/20 bg-white/10">
-                  {def?.icon} {def?.name} <span className="opacity-70 tabular-nums">{remain.toFixed(1)}s</span>
+                  {def?.icon} {itemName(t, e.effect)} <span className="opacity-70 tabular-nums">{remain.toFixed(1)}s</span>
                 </span>
               );
             })}
@@ -555,14 +556,14 @@ export default function BattleGame({
           <span className="font-bold text-white/45">📦{t('battle.slotLabel')}</span>
           {ITEM_POOL.filter((i) => i.slot).map((i) => (
             <span key={i.effect} className="inline-flex items-center gap-0.5 text-white/80">
-              <span>{i.icon}</span>{i.name}
+              <span>{i.icon}</span>{itemName(t, i.effect)}
             </span>
           ))}
           <span className="text-white/25">|</span>
           <span className="font-bold text-white/45">⚡{t('battle.instantLabel')}</span>
           {ITEM_POOL.filter((i) => !i.slot).map((i) => (
             <span key={i.effect} className={`inline-flex items-center gap-0.5 ${i.positive ? 'text-emerald-300/80' : 'text-red-300/80'}`}>
-              <span>{i.icon}</span>{i.name}
+              <span>{i.icon}</span>{itemName(t, i.effect)}
             </span>
           ))}
         </div>
@@ -576,7 +577,7 @@ export default function BattleGame({
               onMouseDown={(ev) => ev.preventDefault()}
               onClick={() => eng.useItemAt(i)}
               disabled={!item}
-              title={item?.hint ?? t('battle.emptySlot', { n: i + 1 })}
+              title={item ? itemHint(t, item.effect) : t('battle.emptySlot', { n: i + 1 })}
               className={`relative w-11 h-11 rounded-xl border flex items-center justify-center transition ${
                 item ? 'bg-white/10 border-white/30 hover:bg-white/20 active:scale-95' : 'bg-white/5 border-white/10 opacity-40 cursor-not-allowed'
               }`}

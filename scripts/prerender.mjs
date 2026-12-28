@@ -253,13 +253,16 @@ const PAGES = [
            프로필 이미지를 수집합니다. 게임 이용 시 점수·정확도·타수(WPM)·콤보·플레이 시간이
            자동 생성되며, 경품 당첨 시 상품 발송용 이메일, 문의 접수 시 이름과 회신용 연락처를
            받습니다. 부정 이용·도배 방지를 위해 접속 IP 주소를 자동 수집합니다.
+           이용 통계를 위해 이용한 페이지 주소와 시각, 들어온 경로, 게임 종류·리그·판 길이, 주요 기능을
+           쓴 기록, 브라우저 탭마다 새로 만드는 임의의 번호, 화면·브라우저 언어, 시간대, 터치 화면 여부를
+           자동 수집하며, 로그인한 회원은 계정에 연결되어 저장될 수 있습니다.
            교실 모드에서는 수업을 만드는 선생님(회원)의 수업 이름과 선택한 리그, 수업에 참여하는
            학생(비회원)이 직접 입력한 번호 또는 별명과 게임 기록, 같은 기기의 기록을 묶기 위한
            무작위 기기 토큰을 저장하며, 학생의 계정·이름·연락처는 받지 않습니다.</p>
         <h2>2. 개인정보의 수집·이용 목적</h2>
         <p>회원 식별과 로그인 유지, 타자 게임 서비스 제공과 점수 기록 및 리그·랭킹 운영,
            경품 추첨과 당첨 안내, 친구 추천 이벤트 집계, 문의 응대, 매크로·도배 등 부정 이용
-           방지와 서비스 안정성 확보를 목적으로 이용합니다.</p>
+           방지와 서비스 안정성 확보, 이용 통계 분석과 서비스 개선을 목적으로 이용합니다.</p>
         <h2>3. 보유 및 이용 기간</h2>
         <p>개인정보는 수집·이용 목적이 달성되거나 회원 탈퇴 시 지체 없이 파기합니다. 단 관련
            법령에 따라 보존이 필요한 경우 해당 기간 동안 보관합니다. 게임 기록·랭킹은 회원
@@ -563,6 +566,32 @@ const SEO_STYLE = `
       .seo-pre footer{max-width:760px;margin:40px auto 0;font-size:.85rem;color:#8b91b5}
     </style>`;
 
+/* 본문 글꼴 미리 받기 — 셸(index.html)에는 한국어용·라틴용이 다 적혀 있다. 쪽마다 쓰는 것 하나만 남긴다.
+   기준은 주소(/kr 아래인지) — 앱이 화면 언어를 고르는 기준과 같다. /privacy·/terms 는 본문이 한국어여도 영문 쪽 주소라 라틴용. */
+const KO_FONT_TAGS = {
+  cdn: /\s*<link rel="preconnect" href="https:\/\/cdn\.jsdelivr\.net"[^>]*\/>/,
+  preload: /\s*<link\s+rel="preload"\s+as="font"[^>]*href="([^"]*PretendardVariable\.woff2)"\s*\/>/,
+};
+const LATIN_FONT_TAG = /\s*<!-- 한국어가 아닌 화면의 본문 글꼴[^>]*-->\s*<link\s+rel="preload"\s+as="font"[^>]*href="([^"]*TypRunLatin[^"]*\.woff2)"\s*\/>/;
+const LATIN_SEO_FONT = "'TypRun Latin',system-ui,sans-serif";
+
+function keepOneBodyFont(html, out) {
+  if (out.startsWith('kr/')) return replaceOnce(html, LATIN_FONT_TAG, '', '라틴 글꼴 preload 삭제', out);
+  const withoutCdn = replaceOnce(html, KO_FONT_TAGS.cdn, '', '글꼴 CDN preconnect 삭제', out);
+  return replaceOnce(withoutCdn, KO_FONT_TAGS.preload, '', '한국어 글꼴 preload 삭제', out);
+}
+
+/** 폴백 셸(app.html)은 /kr/… 링크와 영문 링크가 같이 쓴다 — 받는 순간 주소를 보고 그 언어 글꼴 하나만 받는다. */
+function pickBodyFontAtRuntime(html) {
+  const koHref = KO_FONT_TAGS.preload.exec(html)?.[1];
+  const latinHref = LATIN_FONT_TAG.exec(html)?.[1];
+  if (!koHref || !latinHref) throw new Error('prerender: app.html — 본문 글꼴 preload 를 찾지 못했습니다');
+  const script =
+    "\n    <script>(function(){var l=document.createElement('link');l.rel='preload';l.as='font';l.type='font/woff2';l.crossOrigin='anonymous';" +
+    `l.href=/^\\/kr(\\/|$)/.test(location.pathname)?'${koHref}':'${latinHref}';document.head.appendChild(l)})()</script>`;
+  return html.replace(KO_FONT_TAGS.preload, () => script).replace(LATIN_FONT_TAG, '');
+}
+
 const HREFLANG_BLOCK =
   /\s*<!-- hreflang[^>]*-->\s*<link rel="alternate" hreflang="en"[^>]*\/>\s*<link rel="alternate" hreflang="ko"[^>]*\/>\s*<link rel="alternate" hreflang="x-default"[^>]*\/>/;
 
@@ -665,7 +694,9 @@ function renderPage(shell, page) {
     'JSON-LD',
     o,
   );
-  html = html.replace('</head>', `${SEO_STYLE}\n  </head>`);
+  html = keepOneBodyFont(html, o);
+  const seoStyle = o.startsWith('kr/') ? SEO_STYLE : SEO_STYLE.replace("Pretendard,'Nanum Gothic',sans-serif", LATIN_SEO_FONT);
+  html = html.replace('</head>', `${seoStyle}\n  </head>`);
   html = replaceOnce(
     html,
     /<div id="root"><\/div>/,
@@ -688,6 +719,14 @@ function assertReplaced(html, page) {
   ];
   for (const [needle, what] of checks) {
     if (!html.includes(needle)) throw new Error(`prerender: ${page.out} — ${what} 반영 실패`);
+  }
+  const isKr = page.out.startsWith('kr/');
+  if (KO_FONT_TAGS.preload.test(html) !== isKr || LATIN_FONT_TAG.test(html) === isKr) {
+    throw new Error(`prerender: ${page.out} — 본문 글꼴 preload 가 하나만 남지 않았습니다`);
+  }
+  // 정적 본문(.seo-pre)이 Pretendard 를 부르면 미리 받기를 지워도 2MB 를 받는다
+  if (!isKr && /font-family:[^;}]*Pretendard/.test(html)) {
+    throw new Error(`prerender: ${page.out} — 정적 본문 글꼴이 아직 Pretendard 입니다`);
   }
   if (!page.hreflang && /hreflang=/.test(html)) {
     throw new Error(`prerender: ${page.out} — hreflang 이 남아 있습니다(단독 페이지여야 함)`);
@@ -712,6 +751,7 @@ function renderAppShell(shell) {
     /<title>[\s\S]*?<\/title>/,
     '<title>TypRun</title>\n    <meta name="robots" content="noindex, follow" />',
   );
+  html = pickBodyFontAtRuntime(html);
   if (!html.includes('noindex')) throw new Error('prerender: app.html noindex 주입 실패');
   if (/rel="canonical"/.test(html)) throw new Error('prerender: app.html 에 canonical 이 남아 있습니다');
   return html;

@@ -14,6 +14,17 @@
   font-display: swap;
 }
 
+/* 영어(라틴) 화면 본문 — 위 Pretendard 에서 라틴 글자만 뽑은 41KB. 원본은 한글까지 든 2MB 한 파일이라 한글을 쓰지 않는
+   화면도 2MB 를 받고 있었다(2026-12-28). 글자를 늘리려면 scripts/make-latin-font.py 로 다시 만들고 범위를 옮긴다 */
+@font-face {
+  font-family: 'TypRun Latin';
+  src: url('./assets/fonts/TypRunLatin.woff2') format('woff2-variations');
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-0148, U+014A-017F, U+0218-021B, U+02C6, U+02DA, U+02DC, U+03B1-03B2, U+2010-2027, U+2030, U+2032-2033, U+2039-203A, U+2044, U+20A9, U+20AB-20AC, U+20B9, U+2116, U+2122, U+2190-2199, U+21A9-21AA, U+21BA-21BB, U+2212, U+221E, U+2248, U+2260, U+2264-2265, U+25A0-25A1, U+25B2, U+25B6, U+25BC, U+25C0, U+25C6-25C7, U+25CB, U+25CF, U+2605-2606, U+2713;
+}
+
 /* 임팩트 숫자용 폰트 — 점수/콤보/팝업 (Bangers) */
 @font-face {
   font-family: 'Bangers';
@@ -42,6 +53,12 @@ body {
   color: #fff;
   font-family: 'Pretendard', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+/* 한국어가 아닌 화면. Pretendard 를 뒤에 적어 두지 않는다 — 없는 글자 하나만 나와도 2MB 를 받는다.
+   한글 닉네임처럼 드물게 섞이는 한글은 기기 기본 글꼴로 보인다 */
+html:not(:lang(ko)),
+html:not(:lang(ko)) body {
+  font-family: 'TypRun Latin', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 /* iOS Safari 는 16px 미만 입력칸 포커스 시 화면을 확대(레이아웃 튐) → 모바일에선 입력 글자 최소 16px 보장 */
@@ -173,6 +190,9 @@ body {
 /* 타자 테스트 본문 — 나눔고딕(한글/영문 공용) */
 .tt-text {
   font-family: 'Nanum Gothic', 'Pretendard', system-ui, sans-serif;
+}
+html:not(:lang(ko)) .tt-text {
+  font-family: 'Nanum Gothic', 'TypRun Latin', system-ui, sans-serif;
 }
 
 /* 타자 테스트 캐럿 — 현재 입력 위치 깜빡임 */

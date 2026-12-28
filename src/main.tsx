@@ -13,7 +13,7 @@ if (!migrateLocationIfNeeded()) {
   const { locale, basename } = detectLocale();
   initI18n(locale);
   document.documentElement.lang = locale;
-  warmFonts();
+  warmFonts(locale);
 
   // 초대링크 ?ref=<N> 보관(가입 시 사용). path 쿼리 + 잔존 해시 쿼리 모두 수용.
   try {

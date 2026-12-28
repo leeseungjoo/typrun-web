@@ -7,6 +7,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ITEM_POOL, type InventoryItem, type ItemDef } from '../../../lib/items';
+import { itemHint, itemName } from '../../../lib/itemText';
 import HeistItemIcon from './HeistItemIcon';
 import './heist.css';
 
@@ -51,8 +52,8 @@ export default function HeistControls({ inventory, onUseItem, hit, idleLabel, pi
                 className={`absolute inset-x-0 bottom-1 mx-auto w-fit max-w-full px-4 py-1.5 rounded-full border backdrop-blur flex items-center gap-2 text-sm ${pickedTone(pickedItem.item)}`}
               >
                 <HeistItemIcon effect={pickedItem.item.effect} className="w-7 h-7 object-contain shrink-0" />
-                <span className="font-bold shrink-0">{pickedItem.item.name}</span>
-                <span className="opacity-90 truncate">{pickedItem.item.hint}</span>
+                <span className="font-bold shrink-0">{itemName(t, pickedItem.item.effect)}</span>
+                <span className="opacity-90 truncate">{itemHint(t, pickedItem.item.effect)}</span>
               </motion.div>
             )}
           </AnimatePresence>
@@ -69,8 +70,8 @@ export default function HeistControls({ inventory, onUseItem, hit, idleLabel, pi
               onMouseDown={keepInputFocus}
               onClick={() => onUseItem(i)}
               disabled={!item}
-              title={item?.hint ?? t('game.emptySlot', { n: i + 1 })}
-              aria-label={item ? `${item.name} (${i + 1})` : t('game.emptySlot', { n: i + 1 })}
+              title={item ? itemHint(t, item.effect) : t('game.emptySlot', { n: i + 1 })}
+              aria-label={item ? `${itemName(t, item.effect)} (${i + 1})` : t('game.emptySlot', { n: i + 1 })}
             >
               {item && <HeistItemIcon effect={item.effect} className="heist-slot-icon" />}
               <span className="heist-slot-key" aria-hidden>{i + 1}</span>
@@ -95,11 +96,11 @@ export default function HeistControls({ inventory, onUseItem, hit, idleLabel, pi
       <p className="heist-legend">
         <b>{t('game.slotLegend')}</b>
         {ITEM_POOL.filter((item) => item.slot).map((item) => (
-          <span key={item.effect}><HeistItemIcon effect={item.effect} />{item.name}</span>
+          <span key={item.effect}><HeistItemIcon effect={item.effect} />{itemName(t, item.effect)}</span>
         ))}
         <b>{t('game.instantLegend')}</b>
         {ITEM_POOL.filter((item) => !item.slot).map((item) => (
-          <span key={item.effect} className={item.positive ? undefined : 'is-bad'}><HeistItemIcon effect={item.effect} />{item.name}</span>
+          <span key={item.effect} className={item.positive ? undefined : 'is-bad'}><HeistItemIcon effect={item.effect} />{itemName(t, item.effect)}</span>
         ))}
       </p>
 

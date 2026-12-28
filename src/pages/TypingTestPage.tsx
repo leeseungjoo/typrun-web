@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTypingTest } from '../hooks/useTypingTest';
 import { track } from '../lib/track';
+import { metaLine } from '../lib/eventMeta';
 import { useAuth } from '../contexts/AuthContext';
 import { typingApi } from '../api/typing';
 import Segmented from '../components/typing/Segmented';
@@ -148,10 +149,13 @@ export default function TypingTestPage() {
     if (test.status === 'running' && !typingTrackedRef.current) {
       typingTrackedRef.current = true;
       track('play_typing', locale);
+    } else if (test.status === 'done' && typingTrackedRef.current) {
+      typingTrackedRef.current = false;
+      track('round_end', metaLine({ k: 'typing', ui: i18n.language, lang: locale, r: 'time', t: duration }));
     } else if (test.status === 'idle') {
       typingTrackedRef.current = false;
     }
-  }, [test.status, locale]);
+  }, [test.status, locale, duration, i18n.language]);
 
   // 테스트 리셋(언어/시간 변경, 다시하기) 후 입력창 포커스
   useEffect(() => {

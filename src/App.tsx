@@ -38,6 +38,8 @@ import SceneBackground from './components/SceneBackground';
 import MaintenanceGate from './components/MaintenanceGate';
 import { getAppStatus } from './api/status';
 import { trackOnce } from './lib/track';
+import { visitMeta } from './lib/eventMeta';
+import i18n from './i18n';
 
 export default function App() {
   // 점검모드 조회 — ON 이면 게임 전체를 점검 화면으로 대체.
@@ -49,8 +51,9 @@ export default function App() {
   }, []);
 
   // 퍼널 측정: 세션당 1회 방문 기록(유입 출처 referrer 포함). 게스트 포함.
+  // 화면 언어를 같이 남긴다 — 한 주소가 언어를 골라 주게 되면 주소로는 언어를 알 수 없다(2026-12-28 다국어 작전)
   useEffect(() => {
-    trackOnce('visit');
+    trackOnce('visit', visitMeta(i18n.language));
   }, []);
 
   if (maint?.on) {

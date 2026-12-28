@@ -20,6 +20,7 @@ import { STAGE_ANNOUNCE_SEC, buildStagePools, stageIndexAt, stagesForLeague } fr
 import { SITE_THEME } from '../lib/theme';
 import { getStoredSkin } from '../components/game/runnerAssets';
 import { track } from '../lib/track';
+import { metaLine } from '../lib/eventMeta';
 import { loadClassCtx, randomId, type ClassGameResult } from '../lib/classroomCtx';
 import { readDailyCtx, type DailyGameResult } from '../lib/dailyCtx';
 import { mulberry32 } from '../lib/rng';
@@ -49,6 +50,7 @@ import {
   type TimedEffect,
   type ActiveEffect,
 } from '../lib/items';
+import { itemHint, itemName } from '../lib/itemText';
 
 interface ActiveWord {
   id: number;
@@ -183,7 +185,7 @@ const BurstLayer = memo(function BurstLayer({ bursts }: { bursts: { id: number; 
 });
 
 export default function GamePage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { categorySeq } = useParams();
   const nav = useNavigate();
   const { user } = useAuth();
@@ -242,6 +244,8 @@ export default function GamePage() {
   const [catInfo, setCatInfo] = useState<Category | null>(null);
   const [isPractice, setIsPractice] = useState(false);
   const [isSuperBeginner, setIsSuperBeginner] = useState(false);
+  // 퍼널 측정용 판 종류 — 시작(play_game)과 끝(round_end)이 같은 이름을 쓴다
+  const playKind = classCtx ? 'class' : dailyCtx ? 'daily' : isPractice ? 'practice' : isSuperBeginner ? 'beginner' : 'ranking';
   const [phase, setPhase] = useState<Phase>('loading');
   const [readyCountdown, setReadyCountdown] = useState<number | null>(null); // 랭킹전 자동 시작 카운트
   const [active, setActive] = useState<ActiveWord[]>([]);
@@ -576,6 +580,8 @@ export default function GamePage() {
     const total = correct + miss;
     const accuracy = total === 0 ? 0 : correct / total;
     const wpm = playTime > 0 ? Math.round((correct / playTime) * 60) : 0;
+    // 퍼널 측정: 끝까지 친 판. 이름이 play_ 로 시작하면 관리자 대시보드가 '플레이 시도'로 또 세므로 round_end 로 둔다
+    track('round_end', metaLine({ k: playKind, ui: i18n.language, lg: categorySeq, r: hp <= 0 ? 'hp' : 'time', t: Math.round(playTime) }));
 
     // 오늘의 도전 — 월간 랭킹 저장(score_save)을 거치지 않고 그날 순위표로. client_hash = 이 판 1회 제출 키.
     if (dailyCtx) {
@@ -636,12 +642,12 @@ export default function GamePage() {
     });
   }, [phase]);
 
-  // 퍼널 측정: 한 판 시작(playing 진입) 시 1회 기록(게스트 포함). 모드 구분 meta.
+  // 퍼널 측정: 한 판 시작(playing 진입) 시 1회 기록(게스트 포함). 모드 구분 meta. 끝까지 친 판은 위의 round_end.
   const playTrackedRef = useRef(false);
   useEffect(() => {
     if (phase === 'playing' && !playTrackedRef.current) {
       playTrackedRef.current = true;
-      track('play_game', classCtx ? 'class' : dailyCtx ? 'daily' : isPractice ? 'practice' : isSuperBeginner ? 'beginner' : 'ranking');
+      track('play_game', playKind);
     }
   }, [phase, isPractice, isSuperBeginner]);
 
@@ -1203,7 +1209,7 @@ export default function GamePage() {
                   className={`px-3 py-1.5 rounded-full border backdrop-blur text-sm font-bold flex items-center gap-1.5 ${style}`}
                 >
                   {isHeist ? <HeistItemIcon effect={def.effect} className="w-6 h-6 object-contain" /> : <span className="text-base">{def.icon}</span>}
-                  <span>{def.name}</span>
+                  <span>{itemName(t, def.effect)}</span>
                   <span className="text-xs opacity-80 tabular-nums">{remain.toFixed(1)}s</span>
                 </div>
               );
@@ -1411,12 +1417,12 @@ export default function GamePage() {
               }`}
             >
               <span className="text-2xl shrink-0">{lastItem.item.icon}</span>
-              <span className="font-bold text-base shrink-0">{lastItem.item.name}</span>
+              <span className="font-bold text-base shrink-0">{itemName(t, lastItem.item.effect)}</span>
               <span className="text-[10px] opacity-80 px-1.5 py-0.5 rounded bg-white/15 shrink-0">
                 {lastItem.item.slot ? t('game.slot') : t('game.instant')}
               </span>
               <span className="opacity-40 shrink-0">·</span>
-              <span className="text-sm opacity-90 truncate">{lastItem.item.hint}</span>
+              <span className="text-sm opacity-90 truncate">{itemHint(t, lastItem.item.effect)}</span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -1434,7 +1440,7 @@ export default function GamePage() {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => useItemAt(i)}
               disabled={!item}
-              title={item?.hint ?? t('game.emptySlot', { n: i + 1 })}
+              title={item ? itemHint(t, item.effect) : t('game.emptySlot', { n: i + 1 })}
               className={`relative w-14 h-14 rounded-xl border flex items-center justify-center transition ${
                 item
                   ? 'bg-white/10 border-white/30 hover:bg-white/20 hover:scale-105 active:scale-95 cursor-pointer'
@@ -1455,7 +1461,7 @@ export default function GamePage() {
         <span className="font-bold text-white/45">{t('game.slotLegend')}</span>
         {ITEM_POOL.filter((i) => i.slot).map((i) => (
           <span key={i.effect} className="inline-flex items-center gap-0.5 text-white/80">
-            <span>{i.icon}</span>{i.name}
+            <span>{i.icon}</span>{itemName(t, i.effect)}
           </span>
         ))}
         <span className="text-white/25">|</span>
@@ -1465,7 +1471,7 @@ export default function GamePage() {
             key={i.effect}
             className={`inline-flex items-center gap-0.5 ${i.positive ? 'text-emerald-300/80' : 'text-red-300/80'}`}
           >
-            <span>{i.icon}</span>{i.name}
+            <span>{i.icon}</span>{itemName(t, i.effect)}
           </span>
         ))}
       </div>

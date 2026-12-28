@@ -306,7 +306,7 @@ export function useBattleEngine(opts: UseBattleEngineOpts) {
       applyEffect(effect, true); // 수신분은 재relay 안 함
       setLastItem({
         id: ++localIdRef.current,
-        item: { effect, name: effect, icon: '⚠', hint: '상대 공격!', slot: false, weight: 0, positive: false },
+        item: { effect, icon: '⚠', slot: false, weight: 0, positive: false },
         incoming: true,
       });
     },

@@ -574,6 +574,22 @@ export const ko = {
     inputWarn: '⌨ 직접 키보드 입력만 가능해요 (붙여넣기·음성입력 불가)',
     inputLabel: '단어 입력',
   },
+  // 게임 아이템 — 키는 lib/items.ts 의 effect
+  items: {
+    slow_motion: { name: '슬로우', hint: '6초간 낙하 60% 감속' },
+    freeze: { name: '프리즈', hint: '3초간 모두 정지' },
+    booster: { name: '부스터', hint: '10초간 점수 x10 (즉시 발동)' },
+    clear_all: { name: '폭탄', hint: '화면 단어 폭파 + 점수 보너스 (배틀: 랜덤 최대 5개·콤보 반영)' },
+    time_extend: { name: '시간연장', hint: '게임 시간 +10초' },
+    shield: { name: '방어막', hint: '다음 miss 1회 무효' },
+    snipe: { name: '저격', hint: '가장 아래 단어 1개 즉시 폭파 (+100)' },
+    combo_boost: { name: '콤보부스트', hint: '콤보 즉시 +5' },
+    heal: { name: '힐', hint: 'HP +1' },
+    blur: { name: '블러', hint: '5초간 단어 흐림(상대에게)' },
+    speedup: { name: '가속', hint: '3초간 낙하 1.5배(상대에게)' },
+    word_burst: { name: '단어폭주', hint: '즉시 4개 추가 스폰(상대에게)' },
+    combo_break: { name: '콤보붕괴', hint: '콤보 즉시 0(상대에게)' },
+  },
   widgets: {
     inquiry: '문의',
     close: '닫기',
