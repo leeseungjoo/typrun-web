@@ -1,0 +1,81 @@
+{
+  "basedOn": "2026-12-28",
+  "title": "Privacy Policy",
+  "description": "What personal information TypRun collects, why, how long it is kept, and how to ask about it.",
+  "notice": "This policy is written in Korean, and the Korean text below is the official version. This English summary is provided for convenience.",
+  "koreanHeading": "Full policy (Korean)",
+  "sections": [
+    {
+      "heading": "1. What we collect",
+      "items": [
+        "Email sign-up (required): email address, password (stored encrypted) and nickname.",
+        "Social login: your ID from the provider (Kakao, Google or Naver), and the email address, nickname and profile image the provider sends us.",
+        "Profile (optional): bio and profile image.",
+        "Created when you play: score, accuracy, typing speed, combo, play time and date.",
+        "Classroom mode, teachers who create a class: class name and chosen league, linked to the teacher's account.",
+        "Classroom mode, students without an account: the number or nickname they type in, their game results, and a random device token that groups results from the same device. We do not collect students' accounts, names or contact details.",
+        "If you win a prize: your email address, to send the prize and let you know.",
+        "If you contact us: your name, how to reach you (email or phone), company or brand (optional) and your message.",
+        "Collected automatically: IP address, to prevent abuse and spam.",
+        "Usage statistics, collected automatically: the pages you open and when, the previous page address, the type of game, league and round length, use of main features such as the login, challenge and contact buttons, a random number created for each browser tab, the screen and browser language, your time zone, and whether you use a touch screen. If you are logged in, this may be stored with your account."
+      ],
+      "note": "If you do not let Kakao share your email address, your account starts with a temporary one. To receive prizes, register your real email address on your profile page."
+    },
+    {
+      "heading": "2. Why we use it",
+      "items": [
+        "To identify and verify members and keep you logged in.",
+        "To run the typing games, records, leagues and leaderboards.",
+        "To run prize draws, contact winners and send prizes.",
+        "To count friend invitations and give rewards.",
+        "To answer questions, error reports and partnership proposals.",
+        "To prevent abuse such as macros and spam, and to keep the service stable.",
+        "To analyse usage and improve the service."
+      ]
+    },
+    {
+      "heading": "3. How long we keep it",
+      "text": "We delete personal information without delay once its purpose is met or you close your account. If the law requires us to keep something, we keep it for that period.",
+      "items": [
+        "Game records and leaderboards: until you close your account (statistics may be kept in anonymous form).",
+        "Classes and student results in classroom mode: deleted automatically 30 days after the class was created.",
+        "Contact messages: kept for a period after we have answered, then deleted.",
+        "Prize delivery records: deleted after delivery and any dispute is settled.",
+        "IP addresses: deleted once they are no longer needed to prevent abuse."
+      ]
+    },
+    {
+      "heading": "4. Sharing with others",
+      "text": "We do not sell or give your personal information to others. To provide the service, we may rely on:",
+      "items": [
+        "Social login: Kakao, Google and Naver, to confirm who you are.",
+        "Email delivery: account verification, password reset and replies to your messages."
+      ],
+      "note": "If these change, we will announce it in this policy beforehand."
+    },
+    {
+      "heading": "5. Your rights",
+      "text": "You can ask to see, correct or delete your personal information, or to stop its use, at any time. You can change your nickname, bio, profile image and email address yourself on your profile page. To close your account or make any other request, write to {{email}}."
+    },
+    {
+      "heading": "6. How we protect it",
+      "items": [
+        "Passwords are stored in a form that cannot be decrypted.",
+        "Connections are encrypted with SSL/TLS.",
+        "Access is kept to a minimum and requires an administrator login."
+      ]
+    },
+    {
+      "heading": "7. Who to contact",
+      "text": "The service is operated by Typ Run. For questions or complaints about how we handle personal information, write to {{email}}."
+    },
+    {
+      "heading": "8. Outside help",
+      "text": "The Korean text lists the public agencies in Korea that handle privacy complaints."
+    },
+    {
+      "heading": "9. Changes to this policy",
+      "text": "This policy may change when the law or the service changes. We will announce changes on the site."
+    }
+  ]
+}

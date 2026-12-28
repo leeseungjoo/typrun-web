@@ -4,7 +4,8 @@ import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
-import { authApi } from '../api/auth';
+import { EMAIL_NOT_VERIFIED, authApi } from '../api/auth';
+import { ApiError } from '../api/envelope';
 import { SOCIAL_PROVIDERS, startSocialLogin, type SocialProvider as Provider } from '../lib/socialLogin';
 
 const AUTH_ERROR_KEYS: Record<string, string> = {
@@ -134,10 +135,9 @@ export default function LoginPage() {
         nav(fromPath, { replace: true });
       }
     } catch (e2) {
-      const msg = e2 instanceof Error ? e2.message : String(e2);
-      setErr(msg);
-      // 미인증 로그인(코드 33) — 재전송 유도
-      if (mode === 'login' && msg.includes('인증')) setNeedVerifyEmail(email);
+      setErr(e2 instanceof Error ? e2.message : String(e2));
+      // 미인증 로그인 — 재전송 유도
+      if (mode === 'login' && e2 instanceof ApiError && e2.code === EMAIL_NOT_VERIFIED) setNeedVerifyEmail(email);
     } finally {
       setBusy(false);
     }

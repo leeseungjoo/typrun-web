@@ -1,5 +1,8 @@
-// 교실 모드 API — 서버 /api/class/* (같은 봉투 규약, request 헬퍼 재사용).
-import { request } from './client';
+// 교실 모드 API — 서버 /api/class/* (같은 봉투 규약, request 헬퍼 재사용). 입력 규칙은 lib/classRules.
+import { BASE, currentLang, fetchEnvelope, request, type Envelope } from './envelope';
+
+/** 새 학생 입장이 잠긴 까닭 — 선생님이 직접 잠금 | 일주일 넘게 안 씀 | 열려 있음(null). 예전 서버는 이 값을 주지 않는다. */
+export type EntryLock = 'teacher' | 'idle' | null;
 
 export interface ClassInfo {
   code: string;
@@ -10,6 +13,7 @@ export interface ClassInfo {
   category_lang: string;
   expires_at: string;
   is_owner: boolean;
+  entry_lock?: EntryLock;
 }
 
 export interface ClassBoardRow {
@@ -31,6 +35,7 @@ export interface ClassBoard {
   category_name: string;
   players: number;
   plays: number;
+  entry_lock?: EntryLock;
   rows: ClassBoardRow[];
 }
 
@@ -44,12 +49,14 @@ export interface MyClass {
   expires_at: string;
   players: number;
   plays: number;
+  entry_lock?: EntryLock;
 }
 
 export interface ClassScoreForm {
   code: string;
   nickname: string;
   token: string;
+  ticket?: string; // 시작 전 확인에서 받은 입장표 — 게임 중에 입장이 잠겨도 첫 기록이 올라가게
   score: number;
   max_combo: number;
   correct_count: number;
@@ -68,35 +75,12 @@ export interface ClassScoreResult {
   row_id: string;
 }
 
-/** 서버 결과 코드까지 돌려받는 응답 — 실패를 '다시 하면 될 일'과 '다시 해도 안 될 일'로 나눌 때 쓴다. */
-export interface Enveloped<T> {
-  code: string; // '00' 성공
-  message: string;
-  data: T | null;
+function jsonPost(body: object): RequestInit {
+  return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
-
-const BASE = import.meta.env.VITE_API_BASE_URL;
-const CODE_RE = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/;
 
 function postJson<T>(path: string, body: object): Promise<T> {
-  return request<T>(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-}
-
-/** 네트워크·HTTP 오류는 throw, 서버 봉투는 코드째 돌려준다. */
-async function postEnveloped<T>(path: string, body: object): Promise<Enveloped<T>> {
-  const res = await fetch(`${BASE}${path}`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error('일시적인 오류가 발생했어요. 잠시 후 다시 시도해주세요.');
-  const env = (await res.json()) as { resultCode: string; resultMessage?: string; data?: T };
-  return { code: env.resultCode, message: env.resultMessage ?? '', data: env.data ?? null };
+  return request<T>(path, jsonPost(body));
 }
 
 export const classroomApi = {
@@ -112,33 +96,23 @@ export const classroomApi = {
   board(code: string, limit = 30): Promise<ClassBoard> {
     return request(`/class/board?code=${encodeURIComponent(code)}&limit=${limit}`);
   },
-  /** 게임 전 확인 — 별명 형식·금칙어·중복, 수업 열림. 통과하면 서버가 정리한 별명. */
-  check(code: string, nickname: string, token: string): Promise<{ nickname: string }> {
+  /** 게임 전 확인 — 별명 형식·금칙어·중복, 수업·입장 열림. 통과하면 서버가 정리한 별명과 입장표. */
+  check(code: string, nickname: string, token: string): Promise<{ nickname: string; ticket?: string }> {
     return postJson('/class/check', { code, nickname, token });
   },
-  submit(form: ClassScoreForm): Promise<Enveloped<ClassScoreResult>> {
-    return postEnveloped('/class/score', form);
+  /** 실패를 '다시 하면 될 일'과 '다시 해도 안 될 일'로 나눠야 해서 결과 코드째 돌려준다. */
+  submit(form: ClassScoreForm): Promise<Envelope<ClassScoreResult>> {
+    return fetchEnvelope('/class/score', jsonPost(form));
   },
   setStatus(code: string, status: 'open' | 'closed'): Promise<{ code: string; status: string }> {
     return postJson('/class/status', { code, status });
   },
+  /** 새 학생 입장 잠그기·열기(선생님만). 이미 기록이 있는 학생은 잠겨 있어도 계속할 수 있다. */
+  setEntryLock(code: string, locked: boolean): Promise<{ code: string; entry_lock: EntryLock }> {
+    return postJson('/class/entry', { code, locked });
+  },
   /** CSV 는 파일 다운로드라 fetch 대신 링크로 연다(같은 사이트라 세션 쿠키가 실린다). */
   csvUrl(code: string): string {
-    return `${BASE}/class/csv?code=${encodeURIComponent(code)}`;
+    return `${BASE}/class/csv?code=${encodeURIComponent(code)}&lang=${currentLang()}`;
   },
 };
-
-/** 다시 보내도 결과가 같은 실패(형식·조작 의심·없는 수업·종료·별명 중복·상한) — 재시도 버튼을 띄우지 않는다. */
-export const FINAL_SUBMIT_CODES = new Set(['10', '11', '12', '20', '21', '43']);
-
-/** 수업 코드 정규화 — 서버와 같은 규칙(공백 제거·대문자, 헷갈리는 0/O/1/I/L 제외 6자). */
-export function normalizeClassCode(raw: string): string | null {
-  const code = raw.replace(/\s+/g, '').toUpperCase();
-  return CODE_RE.test(code) ? code : null;
-}
-
-/** 별명 1차 확인(서버 규칙과 같음) — 금칙어·중복은 서버 check 가 본다. */
-export const NICKNAME_MAX = 10;
-export function isNicknameShapeOk(nick: string): boolean {
-  return [...nick].length <= NICKNAME_MAX && /^[0-9A-Za-z가-힣ㄱ-ㆎ _-]+$/.test(nick);
-}

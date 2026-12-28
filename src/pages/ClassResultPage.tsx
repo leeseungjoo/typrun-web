@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {
-  FINAL_SUBMIT_CODES,
-  classroomApi,
-  normalizeClassCode,
-  type ClassBoardRow,
-  type ClassScoreResult,
-} from '../api/classroom';
+import { classroomApi, type ClassBoardRow, type ClassScoreResult } from '../api/classroom';
+import { FINAL_SUBMIT_CODES, normalizeClassCode } from '../lib/classRules';
 import { loadClassCtx, markSubmitted, studentToken, wasSubmitted, type ClassGameResult } from '../lib/classroomCtx';
 import '../components/heist/heistMenu.css';
 
@@ -47,6 +42,7 @@ export default function ClassResultPage() {
         code,
         nickname: ctx.nickname,
         token: studentToken(),
+        ticket: ctx.ticket,
         score: result.score,
         max_combo: result.max_combo,
         correct_count: result.correct_count,

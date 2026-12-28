@@ -1,13 +1,83 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import LegalShell, { LegalSection } from '../components/LegalShell';
 import { LEGAL } from '../lib/legal';
+import summaryEn from '../lib/privacySummaryEn.json';
 
 /**
  * 개인정보처리방침 — 실제 서비스가 수집/이용하는 항목 기준으로 작성.
  * 운영 주체·보호책임자·연락처는 src/lib/legal.ts 에서 관리.
+ * 정본은 한국어다. 한국어가 아닌 화면에서는 영어 요약(lib/privacySummaryEn.json — 사전 렌더와 함께 쓴다)을 위에 붙인다.
+ * ⚠ 한국어 본문을 고치면 prerender.mjs 의 kr/privacy 본문과 영어 요약(basedOn 날짜까지)도 같이 고칠 것 — scripts/privacy.test.mjs 가 본다.
  */
 export default function PrivacyPage() {
+  const { i18n } = useTranslation();
+  if (i18n.language === 'ko') {
+    return (
+      <LegalShell title="개인정보처리방침" effectiveDate={LEGAL.privacyEffectiveDate}>
+        <KoreanPolicy />
+      </LegalShell>
+    );
+  }
   return (
-    <LegalShell title="개인정보처리방침" effectiveDate={LEGAL.privacyEffectiveDate}>
+    <LegalShell title={summaryEn.title} effectiveDate={LEGAL.privacyEffectiveDate}>
+      <EnglishSummary />
+      <hr className="border-white/15" />
+      <h2 className="text-lg font-bold text-white">{summaryEn.koreanHeading}</h2>
+      <div lang="ko" className="space-y-6">
+        <KoreanPolicy />
+      </div>
+    </LegalShell>
+  );
+}
+
+interface SummarySection {
+  heading: string;
+  text?: string;
+  items?: string[];
+  note?: string;
+}
+
+const EMAIL_MARK = '{{email}}';
+
+/** 요약문 안의 {{email}} 자리에 메일 링크를 넣는다 */
+function withContactLink(text: string): ReactNode {
+  const [before, after] = text.split(EMAIL_MARK);
+  if (after === undefined) return text;
+  return <>{before}<ContactLink />{after}</>;
+}
+
+function ContactLink() {
+  return (
+    <a className="underline hover:text-white" href={`mailto:${LEGAL.contactEmail}`}>
+      {LEGAL.contactEmail}
+    </a>
+  );
+}
+
+function EnglishSummary() {
+  const sections: SummarySection[] = summaryEn.sections;
+  return (
+    <>
+      <p className="px-4 py-3 rounded-xl bg-white/5 text-white/85">{summaryEn.notice}</p>
+      {sections.map((s) => (
+        <LegalSection key={s.heading} heading={s.heading}>
+          {s.text && <p>{withContactLink(s.text)}</p>}
+          {s.items && (
+            <ul className="list-disc pl-5 space-y-1.5">
+              {s.items.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          )}
+          {s.note && <p className="text-white/55">{s.note}</p>}
+        </LegalSection>
+      ))}
+    </>
+  );
+}
+
+function KoreanPolicy() {
+  return (
+    <>
       <p>
         {LEGAL.serviceName}({LEGAL.domain}, 이하 “서비스”)는 이용자의 개인정보를 중요하게
         생각하며, 「개인정보 보호법」 등 관련 법령을 준수합니다. 본 방침은 서비스가 어떤
@@ -105,10 +175,7 @@ export default function PrivacyPage() {
           <li>운영 주체 : {LEGAL.operator}</li>
           <li>개인정보 보호책임자 : {LEGAL.privacyOfficer}</li>
           <li>
-            연락처 :{' '}
-            <a className="underline hover:text-white" href={`mailto:${LEGAL.contactEmail}`}>
-              {LEGAL.contactEmail}
-            </a>
+            연락처 : <ContactLink />
           </li>
         </ul>
       </LegalSection>
@@ -131,6 +198,6 @@ export default function PrivacyPage() {
           공지를 통해 안내합니다.
         </p>
       </LegalSection>
-    </LegalShell>
+    </>
   );
 }

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { classroomApi, normalizeClassCode, type ClassBoard, type ClassInfo } from '../api/classroom';
+import { classroomApi, type ClassBoard, type ClassInfo, type EntryLock } from '../api/classroom';
+import { normalizeClassCode } from '../lib/classRules';
 import { classJoinUrl } from '../lib/classroomCtx';
 import QrCode from '../components/classroom/QrCode';
 import '../components/heist/heistMenu.css';
@@ -61,6 +62,7 @@ export default function ClassBoardPage() {
 
   const joinUrl = classJoinUrl(code);
   const isOpen = board.status === 'open';
+  const entryLock = (isOpen && board.entry_lock) || null;
 
   return (
     <div className="min-h-screen px-5 pt-12 pb-10 max-w-6xl mx-auto">
@@ -73,6 +75,9 @@ export default function ClassBoardPage() {
           <span className={`px-2.5 py-1 rounded-full ${isOpen ? 'bg-emerald-400/20 text-emerald-100' : 'bg-white/10 text-white/60'}`}>
             {isOpen ? t('classroom.openBadge') : t('classroom.closedBadge')}
           </span>
+          {entryLock && (
+            <span className="px-2.5 py-1 rounded-full bg-amber-300/20 text-amber-100 whitespace-nowrap">{t('classroom.lockedBadge')}</span>
+          )}
           <span className="text-white/75">{t('classroom.players', { n: board.players })} · {t('classroom.plays', { n: board.plays })}</span>
         </div>
       </header>
@@ -91,7 +96,7 @@ export default function ClassBoardPage() {
           <p className="text-xs text-white/55 mt-1">{t('classroom.codeLabel')}</p>
           <p className="hm-ink-shadow font-mono text-5xl font-extrabold tracking-[0.25em] -mr-[0.25em]">{code}</p>
           <p className="text-xs text-white/45">{t('classroom.autoRefresh')}</p>
-          {info?.is_owner && <OwnerControls code={code} isOpen={isOpen} joinUrl={joinUrl} onChanged={refresh} />}
+          {info?.is_owner && <OwnerControls code={code} isOpen={isOpen} entryLock={entryLock} joinUrl={joinUrl} onChanged={refresh} />}
         </aside>
 
         <section aria-label={t('classroom.boardTitle')}>
@@ -126,16 +131,29 @@ export default function ClassBoardPage() {
   );
 }
 
-function OwnerControls({ code, isOpen, joinUrl, onChanged }: { code: string; isOpen: boolean; joinUrl: string; onChanged: () => void }) {
+interface OwnerControlsProps {
+  code: string;
+  isOpen: boolean;
+  entryLock: EntryLock;
+  joinUrl: string;
+  onChanged: () => void;
+}
+
+/** 새 입장이 지금 어떤 상태인지 선생님에게 한 줄로 */
+function entryStateKey(lock: EntryLock): string {
+  if (lock === 'idle') return 'classroom.lockedIdleOwner';
+  return lock === 'teacher' ? 'classroom.lockedOwner' : 'classroom.lockHint';
+}
+
+function OwnerControls({ code, isOpen, entryLock, joinUrl, onChanged }: OwnerControlsProps) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const toggle = async () => {
-    if (isOpen && !window.confirm(t('classroom.closeConfirm'))) return;
+  const change = async (send: () => Promise<unknown>) => {
     setBusy(true);
     try {
-      await classroomApi.setStatus(code, isOpen ? 'closed' : 'open');
+      await send();
       onChanged();
     } catch (e) {
       window.alert(e instanceof Error ? e.message : String(e));
@@ -143,6 +161,13 @@ function OwnerControls({ code, isOpen, joinUrl, onChanged }: { code: string; isO
       setBusy(false);
     }
   };
+
+  const toggleClass = () => {
+    if (isOpen && !window.confirm(t('classroom.closeConfirm'))) return;
+    void change(() => classroomApi.setStatus(code, isOpen ? 'closed' : 'open'));
+  };
+
+  const toggleEntry = () => void change(() => classroomApi.setEntryLock(code, !entryLock));
 
   const copy = async () => {
     try {
@@ -165,9 +190,19 @@ function OwnerControls({ code, isOpen, joinUrl, onChanged }: { code: string; isO
       <button type="button" className="btn-ghost !px-2 !py-2" onClick={copy}>{copied ? t('classroom.copied') : t('classroom.copyLink')}</button>
       <button type="button" className="btn-ghost !px-2 !py-2" onClick={fullscreen}>{t('classroom.fullscreen')}</button>
       <a className="btn-ghost !px-2 !py-2 text-center" href={classroomApi.csvUrl(code)}>{t('classroom.downloadCsv')}</a>
-      <button type="button" className="btn-ghost !px-2 !py-2" onClick={toggle} disabled={busy}>
+      <button type="button" className="btn-ghost !px-2 !py-2" onClick={toggleClass} disabled={busy}>
         {isOpen ? t('classroom.closeClass') : t('classroom.reopenClass')}
       </button>
+      {isOpen && (
+        <div className="col-span-2">
+          <button type="button" className="btn-ghost !px-2 !py-2 w-full" onClick={toggleEntry} disabled={busy} aria-describedby="class-entry-state">
+            {entryLock ? t('classroom.unlockEntry') : t('classroom.lockEntry')}
+          </button>
+          <p id="class-entry-state" role="status" className={`text-xs mt-1.5 [word-break:keep-all] ${entryLock ? 'text-amber-100' : 'text-white/60'}`}>
+            {t(entryStateKey(entryLock))}
+          </p>
+        </div>
+      )}
       <Link to="/school/manage" className="col-span-2 text-center text-xs text-white/50 hover:text-white mt-1">
         {t('classroom.myClasses')}
       </Link>

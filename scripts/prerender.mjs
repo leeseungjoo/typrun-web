@@ -11,7 +11,8 @@
 //   dist/kr/school/index.html     /kr/school     (ko — 선생님용 교실 모드 소개, React SchoolPage 와 같은 내용)
 //   dist/kr/kiosk/index.html      /kr/kiosk      (ko — 행사·렌탈 소개, React KioskPage 와 같은 내용)
 //   dist/kr/privacy/index.html, dist/kr/terms/index.html   (ko 법적 고지 — 신뢰 신호)
-//   dist/privacy/index.html, dist/terms/index.html         (실제 본문이 한국어이므로 /kr/* 로 canonical 통합)
+//   dist/privacy/index.html  영어 요약 + 한국어 정본 (정본이 한국어라 canonical 은 /kr/privacy)
+//   dist/terms/index.html    (본문이 한국어이므로 /kr/terms 로 canonical 통합)
 //   dist/app.html            사전 렌더 대상이 아닌 앱 라우트용 폴백 셸 (noindex, canonical 없음)
 //   dist/sitemap.xml         canonical URL 만 + lastmod (수기 관리 폐지)
 //
@@ -21,7 +22,11 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+const HERE = dirname(fileURLToPath(import.meta.url));
+const DIST = join(HERE, '..', 'dist');
+// 화면(PrivacyPage.tsx)과 같은 파일을 읽는다 — 영어 요약을 두 군데에 적지 않는다
+const PRIVACY_EN = JSON.parse(readFileSync(join(HERE, '../src/lib/privacySummaryEn.json'), 'utf8'));
+const CONTACT_EMAIL = 'lsj@kioskprogram.com'; // src/lib/legal.ts 와 같은 값
 const ORIGIN = 'https://typrun.com';
 const BUILD_DATE = new Date().toISOString().slice(0, 10);
 // 공유 미리보기 그림(1200x630) — 페이지 언어별 문구판. 셸(index.html)·app.html 폴백은 글자 없는 중립판
@@ -463,6 +468,9 @@ const PAGES = [
           <dd>무료예요.</dd>
           <dt>수업 중에 기록을 멈출 수 있나요?</dt>
           <dd>반 랭킹 화면에서 수업 마치기를 누르면 더 이상 기록이 올라가지 않아요. 다시 열 수도 있어요.</dd>
+          <dt>모르는 사람이 수업에 들어오면 어떻게 하나요?</dt>
+          <dd>학생이 다 들어온 뒤 반 랭킹 화면에서 입장 잠그기를 누르면 새로 들어올 수 없어요. 이미 참여한 학생은
+             계속할 수 있고, 일주일 넘게 쓰지 않은 수업은 저절로 잠겨서 선생님이 다시 열 때까지 아무도 새로 들어올 수 없어요.</dd>
         </dl>
         <h2>학교 축제·행사에는 키오스크로</h2>
         <p>타입런을 키오스크와 기계식 키보드째 빌려 드려요. 단어는 행사에 맞춰 바꿀 수 있어요.
@@ -547,14 +555,56 @@ const PAGES = [
   },
 ];
 
-// 실제 본문이 한국어인 법적 고지의 영어 트리 URL — 중복이므로 /kr/* 로 canonical 통합하고 sitemap 제외.
-for (const [enPath, koPage] of [
-  ['privacy/index.html', 'kr/privacy/index.html'],
-  ['terms/index.html', 'kr/terms/index.html'],
-]) {
-  const base = PAGES.find((p) => p.out === koPage);
-  PAGES.push({ ...base, out: enPath, sitemap: false });
+const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** 영어 요약(privacySummaryEn.json) + 한국어 정본 — 화면 PrivacyPage 의 영어판과 같은 순서 */
+function englishPrivacyBody(koreanBody) {
+  const korean = /<main>([\s\S]*)<\/main>/.exec(koreanBody);
+  if (!korean) throw new Error('prerender: kr/privacy 본문에서 <main> 을 찾지 못했습니다');
+  const mail = `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`;
+  const text = (raw) => escapeHtml(raw).replace('{{email}}', mail);
+  const sections = PRIVACY_EN.sections.map(({ heading, text: lead, items, note }) =>
+    [
+      `        <h2>${text(heading)}</h2>`,
+      lead && `        <p>${text(lead)}</p>`,
+      items && `        <ul>\n${items.map((item) => `          <li>${text(item)}</li>`).join('\n')}\n        </ul>`,
+      note && `        <p>${text(note)}</p>`,
+    ].filter(Boolean).join('\n'),
+  );
+  // 이 쪽의 h1 은 영어 제목 하나 — 한국어 정본의 제목은 한 단계씩 내린다
+  const koreanPolicy = korean[1].replace(/(<\/?)h2>/g, '$1h3>').replace(/(<\/?)h1>/g, '$1h2>');
+  return `
+      <nav aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/terms">Terms</a>
+      </nav>
+      <main>
+        <h1>${text(PRIVACY_EN.title)}</h1>
+        <p>${text(PRIVACY_EN.notice)}</p>
+${sections.join('\n')}
+        <h2>${text(PRIVACY_EN.koreanHeading)}</h2>
+        <div lang="ko">${koreanPolicy}</div>
+      </main>
+      <footer>${OPERATOR_FOOTER_EN}</footer>`;
 }
+
+// 법적 고지의 영어 트리 URL — 정본이 한국어이므로 /kr/* 로 canonical 통합하고 sitemap 제외.
+const koPrivacy = PAGES.find((p) => p.out === 'kr/privacy/index.html');
+const koTerms = PAGES.find((p) => p.out === 'kr/terms/index.html');
+PAGES.push(
+  {
+    ...koPrivacy,
+    out: 'privacy/index.html',
+    sitemap: false,
+    lang: 'en',
+    title: `${PRIVACY_EN.title} — TypRun`,
+    description: PRIVACY_EN.description,
+    ogLocale: 'en_US',
+    jsonld: { ...koPrivacy.jsonld, name: `${PRIVACY_EN.title} — TypRun`, url: `${ORIGIN}/privacy`, inLanguage: ['en', 'ko'] },
+    body: englishPrivacyBody(koPrivacy.body),
+  },
+  { ...koTerms, out: 'terms/index.html', sitemap: false },
+);
 
 /** 하이드레이션 전 플래시가 깨져 보이지 않게 하는 최소 스타일 (앱 배경 #0F1226 동일) */
 const SEO_STYLE = `

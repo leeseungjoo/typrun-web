@@ -8,6 +8,8 @@ export interface ClassCtx {
   nickname: string;
   categorySeq: number;
   title: string;
+  /** 시작 전 확인을 통과하고 서버에서 받은 입장표 — 기록을 올릴 때 돌려준다 */
+  ticket?: string;
 }
 
 /** GamePage → ClassResultPage 로 넘기는 한 판 결과(router state). resultId = 이 판 1회 제출 키. */
@@ -40,7 +42,13 @@ export function loadClassCtx(code: string | undefined | null): ClassCtx | null {
     if (!raw) return null;
     const ctx = JSON.parse(raw) as Partial<ClassCtx>;
     if (ctx.code !== code || !ctx.nickname || !ctx.categorySeq) return null;
-    return { code: ctx.code, nickname: ctx.nickname, categorySeq: Number(ctx.categorySeq), title: ctx.title ?? '' };
+    return {
+      code: ctx.code,
+      nickname: ctx.nickname,
+      categorySeq: Number(ctx.categorySeq),
+      title: ctx.title ?? '',
+      ticket: typeof ctx.ticket === 'string' ? ctx.ticket : undefined,
+    };
   } catch {
     return null;
   }

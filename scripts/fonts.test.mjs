@@ -8,6 +8,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { en } from '../src/i18n/locales/en.ts';
 
+const PRIVACY_EN = JSON.parse(readFileSync(new URL('../src/lib/privacySummaryEn.json', import.meta.url), 'utf8'));
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const css = readFileSync(join(ROOT, 'src/index.css'), 'utf8');
@@ -62,5 +64,6 @@ test('영어 문구의 글자는 모두 라틴 글꼴에 들어 있다(그림 �
     if (v && typeof v === 'object') Object.values(v).forEach(walk);
   };
   walk(en);
+  walk(PRIVACY_EN); // 처리방침 영어 요약은 사전 밖의 파일이다
   assert.deepEqual([...missing].map((c) => `${c} U+${c.codePointAt(0).toString(16)}`), []);
 });

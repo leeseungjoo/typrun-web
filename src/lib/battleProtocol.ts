@@ -67,7 +67,10 @@ export type ServerMsg =
   | { t: 'room:created'; code: string; categorySeq: number; mode: Mode; have: number; need: number }
   | { t: 'room:waiting'; code: string; have: number; need: number }
   | { t: 'room:error'; reason: 'not_found' | 'full' | 'login_required' | 'bad_request'; message: string }
-  | { t: 'error'; code: string; message: string };
+  | { t: 'error'; code: string; message: string }; // message 는 한국어뿐 — 화면에는 code 로 고른 사전 문구를 쓴다
+
+/** 로그인도 초대 토큰도 없이 접속했을 때의 오류 코드 */
+export const WS_LOGIN_REQUIRED = '401';
 
 export function needForMode(mode: Mode): number {
   return mode === '3p' ? 3 : 2;

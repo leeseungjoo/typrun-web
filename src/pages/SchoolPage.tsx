@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import type { Category } from '../api/types';
-import { normalizeClassCode } from '../api/classroom';
+import { normalizeClassCode } from '../lib/classRules';
 import { trackOnce } from '../lib/track';
 import { RENTAL_PATH, rentalLinkState } from '../lib/rental';
 import '../components/heist/heistMenu.css';
@@ -29,7 +29,7 @@ const WHYS = [1, 2, 3, 4] as const;
 // 이유 카드 배치: 첫 장(핵심)과 끝 장은 한 줄을 다 쓰고 가운데 둘은 나란히 — 행사·렌탈 소개(/kiosk)와 같은 짜임
 const LEAD_WHY = 1;
 const WIDE_WHYS: ReadonlySet<number> = new Set([1, 4]);
-const FAQS = [1, 2, 3, 4] as const;
+const FAQS = [1, 2, 3, 4, 5] as const;
 const MANAGE_PATH = '/school/manage';
 
 export default function SchoolPage() {

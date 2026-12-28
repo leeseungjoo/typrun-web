@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../api/client';
 import { BattleSocket, type SocketState } from '../lib/battleSocket';
-import { type Mode, type PlayerInfo } from '../lib/battleProtocol';
+import { WS_LOGIN_REQUIRED, type Mode, type PlayerInfo } from '../lib/battleProtocol';
 import BattleGame from '../components/battle/BattleGame';
 import { track } from '../lib/track';
 
@@ -191,7 +191,7 @@ export default function InviteBattlePage({ mode: pageMode }: { mode: 'create' | 
           setErr(t('inviteBattle.opponentLeft'));
           break;
         case 'error':
-          if (!matchedRef.current) setErr(msg.message || t('battle.genericError'));
+          if (!matchedRef.current) setErr(t(msg.code === WS_LOGIN_REQUIRED ? 'battle.loginRequired' : 'battle.genericError'));
           break;
         default:
           break;

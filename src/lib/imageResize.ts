@@ -13,12 +13,27 @@ export interface ResizeResult {
   bytes: number; // 대략적인 byte 크기 (data URL 길이 기반)
 }
 
+/** 고른 파일을 쓸 수 없는 까닭 — 이미지가 아님 | 10MB 넘음 | 열리지 않음. 화면 문구는 사전(profile.errImage*)에 있다. */
+export type ImageProblem = 'type' | 'size' | 'broken';
+
+export class ImageError extends Error {
+  readonly problem: ImageProblem;
+
+  constructor(problem: ImageProblem) {
+    super(`image ${problem}`);
+    this.name = 'ImageError';
+    this.problem = problem;
+  }
+}
+
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
 export async function resizeImage(file: File): Promise<ResizeResult> {
   if (!file.type.startsWith('image/')) {
-    throw new Error('이미지 파일만 가능해요');
+    throw new ImageError('type');
   }
-  if (file.size > 10 * 1024 * 1024) {
-    throw new Error('파일이 너무 커요 (10MB 이하)');
+  if (file.size > MAX_FILE_BYTES) {
+    throw new ImageError('size');
   }
 
   const dataUrl = await fileToDataUrl(file);
@@ -34,7 +49,7 @@ export async function resizeImage(file: File): Promise<ResizeResult> {
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 컨텍스트 생성 실패');
+  if (!ctx) throw new ImageError('broken');
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, w, h);
@@ -49,7 +64,7 @@ function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(r.result as string);
-    r.onerror = () => reject(new Error('파일 읽기 실패'));
+    r.onerror = () => reject(new ImageError('broken'));
     r.readAsDataURL(file);
   });
 }
@@ -58,7 +73,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('이미지 디코딩 실패'));
+    img.onerror = () => reject(new ImageError('broken'));
     img.src = src;
   });
 }

@@ -1,6 +1,5 @@
-import type { ApiResponse, ScoreHistoryEntry } from './types';
-
-const BASE = import.meta.env.VITE_API_BASE_URL;
+import { ApiError, currentLang, request } from './envelope';
+import type { ScoreHistoryEntry } from './types';
 
 export interface AuthUser {
   seq: number;
@@ -50,44 +49,27 @@ interface LoginForm {
   password: string;
 }
 
-async function postForm<T>(path: string, form: object): Promise<T> {
+const NOT_LOGGED_IN = '40';
+
+/** 이메일 인증을 아직 안 한 계정으로 로그인했을 때의 결과 코드 — 로그인 화면이 '인증 메일 다시 받기'를 띄운다. */
+export const EMAIL_NOT_VERIFIED = '33';
+
+function postForm<T>(path: string, form: object): Promise<T> {
   const body = new FormData();
   for (const [k, v] of Object.entries(form as Record<string, unknown>)) {
     if (v != null) body.append(k, String(v));
   }
-  const res = await fetch(`${BASE}${path}`, {
-    method: 'POST',
-    body,
-    credentials: 'include',
-  });
-  if (!res.ok) {
-    // 비-JSON(HTML 에러 등) 응답에서 SyntaxError 대신 일반 메시지
-    console.error(`[Auth] ${res.status} ${path}`);
-    throw new Error('일시적인 오류가 발생했어요. 잠시 후 다시 시도해주세요.');
-  }
-  const json: ApiResponse<T> = await res.json();
-  if (json.resultCode !== '00') {
-    throw new Error(json.resultMessage || '요청을 처리하지 못했어요.');
-  }
-  return json.data;
+  return request<T>(path, { method: 'POST', body });
 }
 
+/** 로그인하지 않았으면 null — 오류가 아니다. */
 async function getJson<T>(path: string): Promise<T | null> {
-  const res = await fetch(`${BASE}${path}`, { credentials: 'include' });
-  if (!res.ok) {
-    // 비-JSON(HTML 에러 등) 응답에서 SyntaxError 대신 일반 메시지
-    console.error(`[Auth] ${res.status} ${path}`);
-    throw new Error('일시적인 오류가 발생했어요. 잠시 후 다시 시도해주세요.');
+  try {
+    return await request<T>(path);
+  } catch (e) {
+    if (e instanceof ApiError && e.code === NOT_LOGGED_IN) return null;
+    throw e;
   }
-  const json: ApiResponse<T> = await res.json();
-  if (json.resultCode === '40') {
-    // 비로그인 — null 반환 (에러 아님)
-    return null;
-  }
-  if (json.resultCode !== '00') {
-    throw new Error(json.resultMessage || '요청을 처리하지 못했어요.');
-  }
-  return json.data;
 }
 
 export const authApi = {
@@ -95,13 +77,13 @@ export const authApi = {
     return getJson<AuthUser>('/auth/me');
   },
   signupEmail(form: SignupForm): Promise<SignupResult> {
-    return postForm<SignupResult>('/auth/signup_email', form);
+    return postForm<SignupResult>('/auth/signup_email', { ...form, lang: currentLang() }); // lang = 인증 메일의 언어
   },
   resendVerification(email: string): Promise<{ email: string }> {
-    return postForm<{ email: string }>('/auth/resend_verification', { email });
+    return postForm<{ email: string }>('/auth/resend_verification', { email, lang: currentLang() });
   },
   requestPasswordReset(email: string): Promise<{ email: string }> {
-    return postForm<{ email: string }>('/auth/request_password_reset', { email });
+    return postForm<{ email: string }>('/auth/request_password_reset', { email, lang: currentLang() });
   },
   resetPassword(token: string, password: string): Promise<{ email: string }> {
     return postForm<{ email: string }>('/auth/reset_password', { token, password });
@@ -139,7 +121,7 @@ export const authApi = {
 const CLIENT_BANNED_WORDS = [
   '자지','보지','좆','씹','시발','씨발','시바','씨바','ㅅㅂ',
   '개새끼','새끼','병신','븅신','ㅂㅅ','미친','ㅁㅊ','좇같','좆같',
-  'fuck','shit','bitch','asshole','dick','pussy','퍼큐','퍽','fuk','fck',
+  'fuck','shit','bitch','asshole','dick','pussy','퍼큐','퍽','fck', // fuk 은 넣지 않는다 — Fukuda 같은 이름이 걸린다(서버가 낱말째로만 막는다)
   '애미','에미','느금마','느금'
 ];
 

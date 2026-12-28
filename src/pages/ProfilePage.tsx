@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { isSyntheticEmail, containsProfanity, pickProfileImage, authApi } from '../api/auth';
 import { api } from '../api/client';
-import { resizeImage } from '../lib/imageResize';
+import { ImageError, resizeImage, type ImageProblem } from '../lib/imageResize';
 import InviteLink from '../components/InviteLink';
 import {
   RUNNER_SKIN_IDS,
@@ -40,6 +40,12 @@ function SkinPreview({ skin }: { skin: RunnerSkin }) {
     />
   );
 }
+
+const IMAGE_ERROR_KEYS: Record<ImageProblem, string> = {
+  type: 'profile.errImageType',
+  size: 'profile.errImageSize',
+  broken: 'profile.errImageBroken',
+};
 
 export default function ProfilePage() {
   const nav = useNavigate();
@@ -85,7 +91,7 @@ export default function ProfilePage() {
       const result = await resizeImage(file);
       setImageData(result.dataUrl);
     } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : String(e2));
+      setErr(t(IMAGE_ERROR_KEYS[e2 instanceof ImageError ? e2.problem : 'broken']));
     } finally {
       setImgBusy(false);
       // input value 리셋해서 같은 파일 다시 선택 가능하게

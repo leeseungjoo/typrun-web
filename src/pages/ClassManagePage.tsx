@@ -147,6 +147,8 @@ function MyClassList() {
   const [rows, setRows] = useState<MyClass[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [opening, setOpening] = useState<string | null>(null); // 입장을 여는 중인 수업 코드
+  const [openErr, setOpenErr] = useState<{ code: string; message: string } | null>(null); // 누른 줄 아래에 보여 준다
 
   useEffect(() => {
     classroomApi
@@ -154,6 +156,19 @@ function MyClassList() {
       .then((d) => setRows(d.rows))
       .catch((e: unknown) => setErr(e instanceof Error ? e.message : String(e)));
   }, []);
+
+  const openEntry = async (code: string) => {
+    setOpening(code);
+    setOpenErr(null);
+    try {
+      const res = await classroomApi.setEntryLock(code, false);
+      setRows((prev) => prev?.map((r) => (r.code === code ? { ...r, entry_lock: res.entry_lock } : r)) ?? prev);
+    } catch (e) {
+      setOpenErr({ code, message: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setOpening(null);
+    }
+  };
 
   const copy = async (code: string) => {
     try {
@@ -179,12 +194,20 @@ function MyClassList() {
               <p className="font-bold truncate">{r.title}</p>
               <p className="text-xs text-white/60 mt-0.5">
                 {r.category_name} · {t('classroom.players', { n: r.players })} · {t('classroom.plays', { n: r.plays })} ·{' '}
-                {t('classroom.createdAt', { date: r.reg_date.slice(0, 10) })}
+                <span className="whitespace-nowrap">{t('classroom.createdAt', { date: r.reg_date.slice(0, 10) })}</span>
               </p>
             </div>
             <span className={`hr-badge ${r.status === 'open' ? 'hr-badge--open' : 'hr-badge--closed'}`}>
               {r.status === 'open' ? t('classroom.openBadge') : t('classroom.closedBadge')}
             </span>
+            {r.status === 'open' && r.entry_lock && (
+              <>
+                <span className="hr-badge hr-badge--locked">{t('classroom.lockedBadge')}</span>
+                <button type="button" className="hr-mini hr-mini--line" onClick={() => void openEntry(r.code)} disabled={opening !== null}>
+                  {t('classroom.unlockEntry')}
+                </button>
+              </>
+            )}
             <span className="hr-class-code">{r.code}</span>
             <button type="button" className="hr-mini hr-mini--line" onClick={() => copy(r.code)}>
               {copied === r.code ? t('classroom.copied') : t('classroom.copyLink')}
@@ -192,6 +215,9 @@ function MyClassList() {
             <Link to={`/class/${r.code}/board`} className="hr-mini hr-mini--cream">
               {t('classroom.openBoard')}
             </Link>
+            {openErr?.code === r.code && (
+              <p className="basis-full text-sm text-red-300 [word-break:keep-all]" role="alert">{t('classroom.error', { msg: openErr.message })}</p>
+            )}
           </li>
         ))}
       </ul>

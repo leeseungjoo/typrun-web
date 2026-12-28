@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../api/client';
 import { BattleSocket, type SocketState } from '../lib/battleSocket';
-import { needForMode, type Mode, type PlayerInfo } from '../lib/battleProtocol';
+import { WS_LOGIN_REQUIRED, needForMode, type Mode, type PlayerInfo } from '../lib/battleProtocol';
 import BattleGame from '../components/battle/BattleGame';
 
 interface MatchInfo {
@@ -113,7 +113,7 @@ export default function BattleLobbyPage() {
           break;
         case 'error':
           if (matchedRef.current) break; // 게임 진입 후엔 로비 에러 배너로 오염시키지 않음.
-          setErr(msg.message || t('battle.genericError'));
+          setErr(t(msg.code === WS_LOGIN_REQUIRED ? 'battle.loginRequired' : 'battle.genericError'));
           break;
         default:
           break;

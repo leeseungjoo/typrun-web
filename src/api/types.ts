@@ -1,10 +1,3 @@
-// JSP API 응답 공통 형식
-export interface ApiResponse<T> {
-  resultCode: string;       // '00' = OK
-  resultMessage: string;
-  data: T;
-}
-
 // 리그 노출 상태 (서버가 날짜+수동 토글로 계산해 내려줌)
 export type LeagueStatus = 'coming_soon' | 'active' | 'ended';
 
