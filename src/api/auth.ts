@@ -22,8 +22,14 @@ export interface SignupResult {
   mail_sent?: boolean;
 }
 
+/** 이메일 변경이 끝난 결과 — 로그인 방법 안내가 가입 방법마다 다르다 */
+export interface EmailChanged {
+  email: string;
+  provider: AuthUser['provider'];
+}
+
+// 이메일은 여기로 바꾸지 않는다 — requestEmailChange
 export interface UpdateProfileForm {
-  email?: string;
   nickname?: string;
   bio?: string;
   profile_image_data?: string;  // 빈 문자열 = 삭제
@@ -93,6 +99,13 @@ export const authApi = {
       current_password: currentPassword,
       new_password: newPassword,
     });
+  },
+  /** 새 주소로 확인 메일을 보낸다. 비밀번호는 이메일로 가입한 회원만. */
+  requestEmailChange(email: string, currentPassword?: string): Promise<{ email: string }> {
+    return postForm<{ email: string }>('/auth/request_email_change', { email, current_password: currentPassword, lang: currentLang() });
+  },
+  confirmEmailChange(token: string): Promise<EmailChanged> {
+    return postForm<EmailChanged>('/auth/confirm_email_change', { token, lang: currentLang() });
   },
   loginEmail(form: LoginForm): Promise<AuthUser> {
     return postForm<AuthUser>('/auth/login_email', form);

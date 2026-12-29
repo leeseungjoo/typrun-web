@@ -22,6 +22,7 @@ import ReferralRankPage from './pages/ReferralRankPage';
 import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
+import ConfirmEmailPage from './pages/ConfirmEmailPage';
 import ProfilePage from './pages/ProfilePage';
 import DrawPage from './pages/DrawPage';
 import PrivacyPage from './pages/PrivacyPage';
@@ -85,6 +86,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/confirm-email" element={<ConfirmEmailPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/league" element={<LeaguePage />} />
         <Route path="/league/:categorySeq" element={<LeagueDetailPage />} />

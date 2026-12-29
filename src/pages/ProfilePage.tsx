@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { isSyntheticEmail, containsProfanity, pickProfileImage, authApi } from '../api/auth';
 import { api } from '../api/client';
 import { ImageError, resizeImage, type ImageProblem } from '../lib/imageResize';
+import EmailChangeCard from '../components/EmailChangeCard';
 import InviteLink from '../components/InviteLink';
 import {
   RUNNER_SKIN_IDS,
@@ -53,7 +54,6 @@ export default function ProfilePage() {
   const { user, loading, updateProfile, logout } = useAuth();
 
   const [nickname, setNickname] = useState('');
-  const [email, setEmail] = useState('');
   const [bio, setBio] = useState('');
   const [imageData, setImageData] = useState<string | null>(null); // null=변경 안함, ''=삭제, dataUrl=새로 업로드
   const [busy, setBusy] = useState(false);
@@ -76,7 +76,6 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!user) return;
     setNickname(user.nickname || '');
-    setEmail(isSyntheticEmail(user.email) ? '' : user.email);
     setBio(user.bio || '');
     setImageData(null); // 새로 로드 시 reset
   }, [user]);
@@ -172,9 +171,8 @@ export default function ProfilePage() {
     }
 
     // 변경된 필드만 전송
-    const payload: { email?: string; nickname?: string; bio?: string; profile_image_data?: string } = {};
+    const payload: { nickname?: string; bio?: string; profile_image_data?: string } = {};
     if (nicknameTrim && nicknameTrim !== user.nickname) payload.nickname = nicknameTrim;
-    if (email && email !== user.email) payload.email = email.trim().toLowerCase();
     if (bio !== (user.bio || '')) payload.bio = bio; // 빈 문자열 = 지우기
     if (imageData !== null) payload.profile_image_data = imageData; // 빈 문자열 = 삭제
 
@@ -349,6 +347,9 @@ export default function ProfilePage() {
         </div>
       )}
 
+      {/* 이메일 — 저장 단추와 따로 논다(확인 메일을 거쳐야 바뀐다) */}
+      <EmailChangeCard user={user} />
+
       {/* 통합 폼 */}
       <motion.form
         initial={{ opacity: 0, y: 8 }}
@@ -379,22 +380,6 @@ export default function ProfilePage() {
             <span className="text-[11px] text-red-400 mt-1 block">
               {t('profile.profanityIncluded')}
             </span>
-          )}
-        </label>
-
-        {/* 이메일 */}
-        <label className="block">
-          <span className="text-xs text-white/50 tracking-wider">{t('profile.email')}</span>
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder={synthetic ? 'you@example.com' : ''}
-            className="w-full mt-1 px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 outline-none focus:border-white/50"
-          />
-          {!synthetic && (
-            <span className="text-[10px] text-white/40 mt-1 block">{t('profile.currentEmail', { email: user.email })}</span>
           )}
         </label>
 

@@ -7,7 +7,7 @@
 export const SERVER_ERROR_KEYS = [
   'generic', 'network', 'loginRequired', 'tooMany', 'tooManyMails',
   'badEmail', 'emailTaken', 'shortPassword', 'badNickname', 'wrongLogin', 'disabled', 'socialAccount', 'needVerify', 'wrongPassword',
-  'linkInvalid', 'linkUsed', 'linkExpired', 'badBio', 'badImage',
+  'sameEmail', 'mailFailed', 'refreshPage', 'linkInvalid', 'linkUsed', 'linkExpired', 'badBio', 'badImage',
   'classNotFound', 'classClosed', 'classLocked', 'badClassNick', 'nickTaken', 'classLimit', 'badClass', 'classDailyMax', 'notOwner',
   'suspicious', 'badResult', 'dailyPreparing', 'dailyChanged', 'challengeGone', 'drawNotFound', 'drawExpired', 'contactIncomplete',
 ] as const;
@@ -35,9 +35,11 @@ const BY_PATH: ReadonlyMap<string, CodeTable> = new Map<string, CodeTable>([
   ['/auth/login_email', { '10': 'wrongLogin', '30': 'wrongLogin', '31': 'disabled', '32': 'socialAccount', '33': 'needVerify' }],
   ['/auth/reset_password', { '10': 'linkInvalid', '11': 'shortPassword', '30': 'linkInvalid', '31': 'linkUsed', '32': 'linkExpired' }],
   ['/auth/change_password', { '11': 'shortPassword', '32': 'socialAccount', '33': 'wrongPassword' }],
+  ['/auth/request_email_change', { ...MAIL_REQUEST, '20': 'emailTaken', '21': 'sameEmail', '33': 'wrongPassword', '50': 'mailFailed' }],
+  ['/auth/confirm_email_change', { '20': 'emailTaken', '30': 'linkInvalid', '31': 'linkUsed', '32': 'linkExpired' }],
   [
     '/auth/update_profile',
-    { '10': 'badEmail', '11': 'badNickname', '12': 'badNickname', '13': 'badBio', '14': 'badBio', '15': 'badImage', '16': 'badImage', '20': 'emailTaken' },
+    { '11': 'badNickname', '12': 'badNickname', '13': 'badBio', '14': 'badBio', '15': 'badImage', '16': 'badImage', '17': 'refreshPage' },
   ],
   ['/class/info', CLASS_LOOKUP],
   ['/class/board', CLASS_LOOKUP],

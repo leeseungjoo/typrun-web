@@ -31,6 +31,11 @@ test('같은 코드도 주소마다 뜻이 다르다', () => {
   assert.equal(serverErrorKey('/auth/change_password', '33'), 'wrongPassword');
   assert.equal(serverErrorKey('/auth/login_email', '32'), 'socialAccount');
   assert.equal(serverErrorKey('/auth/reset_password', '32'), 'linkExpired');
+  assert.equal(serverErrorKey('/auth/request_email_change', '21'), 'sameEmail');
+  assert.equal(serverErrorKey('/auth/request_email_change', '33'), 'wrongPassword');
+  assert.equal(serverErrorKey('/auth/request_email_change', '42'), 'tooManyMails');
+  assert.equal(serverErrorKey('/auth/request_email_change', '50'), 'mailFailed');
+  assert.equal(serverErrorKey('/auth/confirm_email_change', '31'), 'linkUsed');
   assert.equal(serverErrorKey('/class/check', '22'), 'classLocked');
   assert.equal(serverErrorKey('/class/score', '22'), 'classLocked');
   assert.equal(serverErrorKey('/draw_winners?token=x', '21'), 'drawExpired');

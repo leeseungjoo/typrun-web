@@ -9,6 +9,8 @@ Disallow: /forgot-password
 Disallow: /kr/forgot-password
 Disallow: /reset-password
 Disallow: /kr/reset-password
+Disallow: /confirm-email
+Disallow: /kr/confirm-email
 Disallow: /profile
 Disallow: /kr/profile
 Disallow: /draw/
