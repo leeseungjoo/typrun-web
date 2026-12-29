@@ -1,4 +1,6 @@
+import { localizeLeagueName } from '../lib/leagueName';
 import { ApiError, currentLang, request } from './envelope';
+import { foreignLeagueNames } from './leagueNames';
 import type { ScoreHistoryEntry } from './types';
 
 export interface AuthUser {
@@ -120,10 +122,12 @@ export const authApi = {
     return getJson<{ user_seq: number; invited_count: number }>('/auth/invite_stats');
   },
   // 내 참여 이력 (최근 N판) — 비로그인이면 null
-  myScores(limit = 30): Promise<ScoreHistoryEntry[] | null> {
-    return getJson<ScoreHistoryEntry[]>(`/auth/my_scores?limit=${limit}`).then((rows) =>
-      rows ? rows.map((r) => ({ ...r, accuracy: Number(r.accuracy) })) : null,
-    );
+  async myScores(limit = 30): Promise<ScoreHistoryEntry[] | null> {
+    const rows = await getJson<ScoreHistoryEntry[]>(`/auth/my_scores?limit=${limit}`);
+    const names = foreignLeagueNames();
+    return rows
+      ? rows.map((r) => ({ ...r, accuracy: Number(r.accuracy), category_name: localizeLeagueName(r.category_code, r.category_name, names) }))
+      : null;
   },
 };
 

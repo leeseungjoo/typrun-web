@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
-import { api } from '../api/client';
+import { api, currentLang } from '../api/client';
+import { leaguesFor } from '../lib/leagueList';
 import { sound } from '../lib/sound';
 import { track } from '../lib/track';
 import { useAuth } from '../contexts/AuthContext';
@@ -90,7 +91,8 @@ export default function TapRunnerPage() {
     sound.preload();
     api
       .categories()
-      .then((cats) => {
+      .then((all) => {
+        const cats = leaguesFor(all, currentLang());
         const cat =
           cats.find((c) => c.is_ranking_league === 'Y' && c.is_super_beginner !== 'Y') ?? cats[0];
         if (!cat) throw new Error(t('tap.noCategory'));

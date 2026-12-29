@@ -13,15 +13,19 @@ import type {
   BattleRankingsResponse,
 } from './types';
 
+import { localizeLeague } from '../lib/leagueName';
 import { currentLang, request } from './envelope';
+import { foreignLeagueNames } from './leagueNames';
 
 // 다른 api 모듈(battle.ts 등)이 여기서 가져다 쓴다
 export { currentLang, request };
 
 export const api = {
-  // 카테고리 목록 (사이트 언어별 — en=영어 리그만, ko=한국+혼합)
-  categories(): Promise<Category[]> {
-    return request<Category[]>(`/categories?lang=${currentLang()}`);
+  // 리그 전부. 고르는 목록을 그리는 화면은 lib/leagueList 로 거른다 — 여기서 언어로 거르면 다른 언어 리그의 규칙을 잃는다
+  async categories(): Promise<Category[]> {
+    const leagues = await request<Category[]>('/categories');
+    const names = foreignLeagueNames();
+    return leagues.map((league) => localizeLeague(league, currentLang(), names));
   },
 
   // 현재 시즌

@@ -16,7 +16,14 @@ const LEAGUE_ART_CODES: ReadonlySet<string> = new Set<string>([
   'world_relics',
 ]);
 
+/** 제 삽화가 오기 전까지 주제가 맞는 다른 리그의 삽화를 빌려 쓰는 리그. 삽화를 받으면 위 목록에 넣고 여기서 지운다. */
+const BORROWED_ART: Readonly<Record<string, string>> = {
+  en_first_keys: 'eagle_escape', // 자판 위를 달리는 도둑과 독수리
+  en_school: 'eng_elem_low', // 학교 앞에서 사과와 크레용을 든 도둑
+};
+
 /** 리그 카드에 놓을 삽화 경로. 삽화가 없는 리그는 기본 삽화. */
 export function leagueArtSrc(cat: Pick<Category, 'code'>): string {
-  return `/heist/leagues/${LEAGUE_ART_CODES.has(cat.code) ? cat.code : DEFAULT_ART_CODE}.webp`;
+  const code = LEAGUE_ART_CODES.has(cat.code) ? cat.code : BORROWED_ART[cat.code] ?? DEFAULT_ART_CODE;
+  return `/heist/leagues/${code}.webp`;
 }

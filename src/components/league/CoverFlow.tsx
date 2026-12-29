@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { Category } from '../../api/types';
+import { typingLang } from '../../lib/leagueList';
 import { TrophyIcon } from '../heist/HeistIcons';
 import { leagueArtSrc } from './leagueArt';
 import '../heist/heistMenu.css';
@@ -238,7 +239,7 @@ function CoverCard({
         )}
         {badge && <span className={`hm-lcard-tag ${badge.cls}`}>{t(badge.labelKey)}</span>}
         <span className="hm-lcard-tag hm-lcard-tag--level">
-          {cat.lang.toUpperCase()} · Lv{cat.difficulty}
+          {typingLang(cat).toUpperCase()} · Lv{cat.difficulty}
         </span>
       </div>
 

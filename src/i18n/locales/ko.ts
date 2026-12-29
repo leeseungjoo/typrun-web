@@ -286,7 +286,37 @@ export const ko = {
     playAgain: '다시 플레이',
     play: '플레이',
     thisLeagueRankings: '이 리그 랭킹',
+    practiceLang: '연습할 언어',
+    practiceLangs: { ko: '한글', en: '영어' },
+    // 화면 언어와 다른 언어를 치는 리그에서 — 자판을 바꾸지 않아 글자가 안 맞는 일을 막는다
+    otherKeyboardHint: '영어로 쳐요. 한글이 찍히면 한/영 키를 누르세요.',
   },
+  // 초보 리그의 단계 안내 — 단계가 열릴 때 4초 떴다 사라진다(lib/leagueStages 의 textKey 가 여기를 가리킨다)
+  leagueStages: {
+    eagle_escape: {
+      s1: { title: '가운뎃줄을 유심히 봐 줘', hint: '왼손은 ㅁㄴㅇㄹ, 오른손은 ㅓㅏㅣ 위에!' },
+      s2: { title: '지금부터는 자음 타임!', hint: '자음은 자판 왼쪽에 모여 있어' },
+      s3: { title: '지금부터는 모음 타임!', hint: '모음은 자판 오른쪽에 모여 있어' },
+      s4: { title: '간단하고 쉬운 단어부터 시작할까?', hint: '자음이랑 모음을 붙이면 글자가 돼' },
+      s5: { title: '받침도 넣어 볼까?', hint: '받침은 맨 마지막에 누르면 돼' },
+    },
+    en_first_keys: {
+      s1: { title: '가운뎃줄부터 시작할까?', hint: '왼손은 A S D F, 오른손은 J K L 위에!' },
+      s2: { title: '이번에는 윗줄이야!', hint: '손가락을 위로 뻗었다가 제자리로 돌아와' },
+      s3: { title: '이제 아랫줄로 내려가 보자', hint: '손가락을 아래로 내렸다가 제자리로 돌아와' },
+      s4: { title: '짧은 영어 단어를 쳐 볼까?', hint: '세 줄을 다 써. 천천히 해도 돼' },
+      s5: { title: '조금 긴 단어도 도전!', hint: '한 글자씩 보면서 치면 돼' },
+    },
+  },
+  // 다른 언어 리그의 이름 — 서버의 리그 이름은 영어 하나라, 한국어 화면에서는 이 이름으로 보여 준다(lib/leagueName).
+  // 여기 없는 영어 리그는 서버 이름이 그대로 나온다. 같은 언어 리그의 이름은 관리자에서 고친다.
+  foreignLeagues: {
+    en_basic: { name: '기초 영단어', description: '날마다 쓰는 쉬운 영어 단어로 손 풀기' },
+    en_first_keys: { name: '영타 첫걸음', description: '영어 자판을 처음 치는 분께. 가운뎃줄부터 한 줄씩, 아주 천천히 내려와요. (키보드용)' },
+    en_school: { name: '학교 영단어', description: '교실과 수업에서 만나는 영어 단어' },
+    en_animals: { name: '영어 동물 이름', description: '떨어지는 동물 이름을 영어로 쳐요' },
+    en_movies: { name: '영어 영화 제목', description: '귀에 익은 영화 제목을 영어로 쳐요' },
+  } as Record<string, { name: string; description: string }>,
   gameover: {
     noResultTitle: '결과 데이터가 없어요',
     noResultDesc: '게임 종료 후 자동 이동되는 페이지예요.',
@@ -663,6 +693,7 @@ export const ko = {
     points: '{{score}}점',
     schoolKicker: '선생님용 · 무료',
     schoolTitle: '수업에 바로 쓰는 타자연습',
+    schoolBack: '수업에 바로 쓰는 타자연습', // 수업 만들기·학생 입장 화면에서 선생님 안내로 가는 링크 이름
     schoolSubtitle: '타입런 교실 모드 — 링크 하나로 반 전체가 같은 리그에 들어오고, 전자칠판에 반 랭킹이 실시간으로 올라갑니다. 설치도, 학생 회원가입도 필요 없어요.',
     createClass: '수업 만들기',
     myClasses: '내 수업',
@@ -700,9 +731,10 @@ export const ko = {
     faq5Q: '모르는 사람이 수업에 들어오면 어떻게 하나요?',
     faq5A: '학생이 다 들어온 뒤 반 랭킹 화면에서 입장 잠그기를 누르면 새로 들어올 수 없어요. 이미 참여한 학생은 계속할 수 있고, 일주일 넘게 쓰지 않은 수업은 저절로 잠겨서 선생님이 다시 열 때까지 아무도 새로 들어올 수 없어요.',
     usedBy: '이미 여러 학교에서 수업 시간에 타입런을 쓰고 있어요.',
-    festivalTitle: '학교 축제·행사에는 키오스크로',
-    festivalBody: '타입런을 키오스크와 기계식 키보드째 빌려 드려요. 단어는 행사에 맞춰 바꿀 수 있어요.',
-    festivalLink: '행사·렌탈 안내 보기 →',
+    // 맨 아래 안내 칸 — 한국어 화면은 행사·렌탈, 영어 화면은 학생 정보 안내(SchoolPage 의 ASIDE)
+    asideTitle: '학교 축제·행사에는 키오스크로',
+    asideBody: '타입런을 키오스크와 기계식 키보드째 빌려 드려요. 단어는 행사에 맞춰 바꿀 수 있어요.',
+    asideLink: '행사·렌탈 안내 보기 →',
     manageTitle: '수업 만들기',
     loginLead: '수업을 만들려면 선생님 계정으로 한 번 로그인해 주세요. 학생은 로그인하지 않아요.',
     emailLogin: '이메일로 로그인',

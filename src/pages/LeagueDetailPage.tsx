@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api/client';
+import { api, currentLang } from '../api/client';
+import { leagueLocale, typingLang } from '../lib/leagueList';
 import type { Category } from '../api/types';
 import LiveCounter from '../components/battle/LiveCounter';
 import { PlayIcon, TrophyIcon } from '../components/heist/HeistIcons';
@@ -57,6 +58,8 @@ export default function LeagueDetailPage() {
     };
   }, [seq, validSeq]);
 
+  // 화면 언어와 다른 글자를 치는 리그면 자판부터 바꾸라고 알려 준다(두 언어가 섞인 리그는 한국어 화면의 리그로 본다)
+  const needsOtherKeyboard = !!cat && leagueLocale(typingLang(cat)) !== currentLang();
   const isComingSoon = cat?.status === 'coming_soon';
   const playable = !!cat && !isComingSoon;
 
@@ -99,11 +102,14 @@ export default function LeagueDetailPage() {
                 {cat.name}
               </h2>
               <span className="text-xs px-2 py-0.5 rounded bg-white/10 text-white/70 whitespace-nowrap">
-                {cat.lang.toUpperCase()} · Lv{cat.difficulty}
+                {typingLang(cat).toUpperCase()} · Lv{cat.difficulty}
               </span>
             </div>
             {cat.description && (
               <p className="text-sm text-white/50 mb-3">{cat.description}</p>
+            )}
+            {needsOtherKeyboard && (
+              <p className="text-sm font-semibold text-amber-200 mb-3 [word-break:keep-all]">{t('league.otherKeyboardHint')}</p>
             )}
             {isComingSoon && cat.open_at && (
               <p className="text-xs text-amber-200/70 mb-3">

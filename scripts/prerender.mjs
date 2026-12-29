@@ -9,6 +9,7 @@
 //   dist/kr/test/index.html  /kr/test     (ko)
 //   dist/kr/league/19/index.html  /kr/league/19  (ko — 한글 타자연습 리그 착지 페이지, 단독)
 //   dist/kr/school/index.html     /kr/school     (ko — 선생님용 교실 모드 소개, React SchoolPage 와 같은 내용)
+//   dist/school/index.html        /school        (en — 위의 영어판. 문구는 화면 사전 en.ts classroom.* 과 글자까지 같다)
 //   dist/kr/kiosk/index.html      /kr/kiosk      (ko — 행사·렌탈 소개, React KioskPage 와 같은 내용)
 //   dist/kr/privacy/index.html, dist/kr/terms/index.html   (ko 법적 고지 — 신뢰 신호)
 //   dist/privacy/index.html  영어 요약 + 한국어 정본 (정본이 한국어라 canonical 은 /kr/privacy)
@@ -39,9 +40,12 @@ const OPERATOR_FOOTER_KO =
   '운영사: Typ Run (<a href="https://kioskprogram.com" rel="noopener">kioskprogram.com</a>) · ' +
   '<a href="https://sayihello.com" rel="noopener">sayihello</a> · © 2026 Typ Run';
 const OPERATOR_FOOTER_EN =
-  '<a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms</a> · ' +
+  '<a href="/school">For teachers</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms</a> · ' +
   'Operator: Typ Run (<a href="https://kioskprogram.com" rel="noopener">kioskprogram.com</a>) · ' +
   '<a href="https://sayihello.com" rel="noopener">sayihello</a> · © 2026 Typ Run';
+
+/** 선생님 안내의 두 언어 주소 */
+const SCHOOL_PAIR = { en: `${ORIGIN}/school`, ko: `${ORIGIN}/kr/school` };
 
 /**
  * 페이지 정의.
@@ -408,12 +412,13 @@ const PAGES = [
     out: 'kr/school/index.html',
     lang: 'ko',
     canonical: `${ORIGIN}/kr/school`,
-    hreflang: null,
+    hreflang: SCHOOL_PAIR,
     priority: '0.7',
     title: '학교 수업용 타자연습 — 교실 모드 | 타입런',
     description:
       '링크 하나로 반 전체가 같은 리그에서 겨루는 무료 타자연습 수업 도구. 학생은 가입 없이 번호만 입력하고 반 랭킹은 전자칠판에 띄웁니다.',
     ogLocale: 'ko_KR',
+    ogLocaleAlt: 'en_US',
     jsonld: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
@@ -478,6 +483,92 @@ const PAGES = [
            <a href="/kr/kiosk">행사·렌탈 안내 보기 →</a></p>
       </main>
       <footer>${OPERATOR_FOOTER_KO}</footer>`,
+  },
+  {
+    // ⚠ 화면 사전 en.ts classroom.* 과 글자까지 같아야 한다 — 패리티(scripts/schoolPage.test.mjs 가 본다)
+    out: 'school/index.html',
+    lang: 'en',
+    canonical: `${ORIGIN}/school`,
+    hreflang: SCHOOL_PAIR,
+    priority: '0.7',
+    title: 'Free Typing Game for the Classroom — TypRun for Teachers',
+    description:
+      'Create a class, share one link and show a live typing leaderboard on your board. Works in the browser, free, and students do not need accounts.',
+    ogLocale: 'en_US',
+    ogLocaleAlt: 'ko_KR',
+    jsonld: {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: 'Free Typing Game for the Classroom — TypRun for Teachers',
+      url: `${ORIGIN}/school`,
+      inLanguage: 'en',
+      isPartOf: { '@type': 'WebSite', name: 'TypRun', url: `${ORIGIN}/` },
+      about: { '@type': 'Thing', name: 'Typing practice in class' },
+      audience: { '@type': 'EducationalAudience', educationalRole: 'teacher' },
+    },
+    body: `
+      <nav aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/test">Typing Test</a>
+        <a href="/kr/school" lang="ko" hreflang="ko">한국어</a>
+      </nav>
+      <main>
+        <p>For teachers · Free</p>
+        <h1>A typing game your whole class can play</h1>
+        <p>Create a class, share one link, and every student plays the same word list. A live class
+           leaderboard updates on your board. Nothing to install, and students do not need accounts.</p>
+        <p>Schools in South Korea already use TypRun in class.</p>
+        <h2>Ready in 3 steps</h2>
+        <ol>
+          <li><h3>Pick a league, create a class</h3>
+            <p>Sign in with Google or email, name your class and pick a league (a word list). You get a
+               class code right away.</p></li>
+          <li><h3>Share the link, QR or code</h3>
+            <p>Post the link in Google Classroom or Padlet, or write the code on the board. Students type a
+               number or nickname and start.</p></li>
+          <li><h3>Put the leaderboard on the big screen</h3>
+            <p>The class leaderboard refreshes every 5 seconds. Download results as CSV after class.</p></li>
+        </ol>
+        <h2>Why it works in school</h2>
+        <ul>
+          <li><h3>Runs in the browser</h3><p>Works on Chromebooks, laptops and lab PCs. Nothing to install.</p></li>
+          <li><h3>No student accounts</h3>
+            <p>Students enter a number or nickname, never an email or a password. Ask them to use numbers
+               instead of names.</p></li>
+          <li><h3>Results deleted after 30 days</h3>
+            <p>Class leaderboards and results are kept for 30 days from the day the class was created.</p></li>
+          <li><h3>From first keys to full words</h3>
+            <p>First Keys teaches the keyboard row by row at a slow pace. Basic Words, School Words and
+               Animals build speed after that.</p></li>
+        </ul>
+        <h2>Leagues that fit a lesson</h2>
+        <p>New to the keyboard? Start with First Keys. Students who know the keys can go on to Basic Words or
+           School Words.</p>
+        <p>Basic Words · First Keys · School Words · Animals</p>
+        <h2>FAQ</h2>
+        <dl>
+          <dt>Do students need accounts?</dt>
+          <dd>No. Students open the class link and enter a number or nickname. Only the teacher who creates the
+             class signs in.</dd>
+          <dt>How many students per class?</dt>
+          <dd>Up to 200 students can join one class. The leaderboard shows the top 30, and the CSV includes
+             every student who took part.</dd>
+          <dt>Does it cost anything?</dt>
+          <dd>No, it is free.</dd>
+          <dt>Can I stop the class?</dt>
+          <dd>Press End class on the leaderboard screen and no more results are accepted. You can reopen it any
+             time.</dd>
+          <dt>What if a stranger gets the class code?</dt>
+          <dd>Once your students are in, press Lock entry on the leaderboard screen and no one new can join.
+             Students who already have a result can keep playing. A class that has not been used for over a week
+             locks itself until you open it again.</dd>
+        </dl>
+        <h2>What we store about students</h2>
+        <p>The number or nickname they type, their game results and a random ID for the device. As with every
+           visitor, the IP address and basic usage data are collected too. Class results are deleted 30 days
+           after you create the class. <a href="/privacy">Read the privacy policy →</a></p>
+      </main>
+      <footer>${OPERATOR_FOOTER_EN}</footer>`,
   },
   {
     // ⚠ React KioskPage(src/pages/KioskPage.tsx · i18n kiosk.*) 와 같은 내용을 유지할 것 — 패리티

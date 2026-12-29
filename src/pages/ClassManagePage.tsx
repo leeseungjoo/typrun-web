@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
-import { api } from '../api/client';
+import { api, currentLang } from '../api/client';
 import type { Category } from '../api/types';
 import { classroomApi, type MyClass } from '../api/classroom';
 import { SOCIAL_PROVIDERS, startSocialLogin } from '../lib/socialLogin';
 import { classJoinUrl } from '../lib/classroomCtx';
-import { SCHOOL_LEAGUE_CODES } from './SchoolPage';
+import { leaguesFor, schoolLeagues } from '../lib/leagueList';
 import '../components/heist/heistMenu.css';
 import '../components/heist/heistRental.css';
 
@@ -22,7 +22,7 @@ export default function ClassManagePage() {
   return (
     <div className="min-h-screen px-5 pt-14 pb-16 max-w-3xl mx-auto">
       <Link to="/school" className="text-sm text-white/60 hover:text-white rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
-        ← {t('classroom.schoolTitle')}
+        ← {t('classroom.schoolBack')}
       </Link>
       <header className="hr-hero mt-5">
         <p className="hr-kicker">{t('classroom.schoolKicker')}</p>
@@ -75,16 +75,15 @@ function CreateClassForm() {
     api
       .categories()
       .then((list) => {
-        const playable = list.filter((c) => c.status === 'active');
+        const playable = leaguesFor(list, currentLang()).filter((c) => c.status === 'active');
         setCats(playable);
-        const first = SCHOOL_LEAGUE_CODES.map((code) => playable.find((c) => c.code === code)).find(Boolean);
-        setCategorySeq((first ?? playable[0])?.seq ?? 0);
+        setCategorySeq((schoolLeagues(playable, currentLang())[0] ?? playable[0])?.seq ?? 0);
       })
       .catch((e: unknown) => setErr(e instanceof Error ? e.message : String(e)));
   }, []);
 
   const [recommended, others] = useMemo(() => {
-    const rec = SCHOOL_LEAGUE_CODES.map((code) => cats.find((c) => c.code === code)).filter((c): c is Category => !!c);
+    const rec = schoolLeagues(cats, currentLang());
     const recSeqs = new Set(rec.map((c) => c.seq));
     return [rec, cats.filter((c) => !recSeqs.has(c.seq))];
   }, [cats]);

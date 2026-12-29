@@ -93,7 +93,7 @@ export default function ClassJoinPage() {
 
   return (
     <div className="min-h-screen px-5 pt-14 pb-16 max-w-md mx-auto flex flex-col">
-      <Link to="/school" className="text-sm text-white/55 hover:text-white">← {t('classroom.schoolTitle')}</Link>
+      <Link to="/school" className="text-sm text-white/55 hover:text-white">← {t('classroom.schoolBack')}</Link>
 
       {!info && !err && <p className="text-white/60 mt-10 text-center">{t('classroom.loading')}</p>}
       {err && (

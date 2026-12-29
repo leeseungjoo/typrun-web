@@ -25,6 +25,9 @@ const LEAGUE_CAST: Readonly<Record<string, HeistCast>> = {
   // Basic Words(en_basic)는 맞는 쌍이 없어 도둑 그대로
   en_animals: 'chick',
   en_movies: 'bride',
+  // 영어 자판 첫걸음 = 독수리 탈출의 영어판이라 병아리 ← 독수리, 학교 낱말 = 학생 ← 괴물(2026-12-29)
+  en_first_keys: 'chick',
+  en_school: 'student',
 };
 
 /** 문자열이 캐릭터 쌍 이름이면 그 값을, 아니면 null. (주소의 ?cast= 값, 저장해 둔 값 검사용) */

@@ -1,28 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api/client';
+import { api, currentLang } from '../api/client';
+import { schoolLeagues } from '../lib/leagueList';
 import type { Category } from '../api/types';
 import { normalizeClassCode } from '../lib/classRules';
+import { metaLine } from '../lib/eventMeta';
 import { trackOnce } from '../lib/track';
 import { RENTAL_PATH, rentalLinkState } from '../lib/rental';
 import '../components/heist/heistMenu.css';
 import '../components/heist/heistRental.css';
 
-// 선생님 소개 페이지 /kr/school — 교실 모드 안내 + 수업 만들기 진입 + 학생 코드 입장.
+// 선생님 소개 페이지 /kr/school(한국어) · /school(영어) — 교실 모드 안내 + 수업 만들기 진입 + 학생 코드 입장.
 // 생김새는 행사·렌탈 소개(/kiosk)와 같은 도둑 런 소개 페이지 짜임(.hr-*). 칠판 배경은 수업 도구 화면에만 남는다(lib/theme.ts).
-// ⚠ scripts/prerender.mjs 의 'kr/school' 본문과 같은 내용을 유지할 것(콘텐츠 패리티 — 다르면 클로킹으로 보인다).
-// 수업에 어울리는 리그(코드 기준 — seq 는 환경마다 다르다)
-export const SCHOOL_LEAGUE_CODES = [
-  'ko_words',
-  'eng_elem_high',
-  'eng_elem_low',
-  'prev_school_violence',
-  'prev_cyber_violence',
-  'digital_citizen',
-  'prev_drug',
-  'anti_gambling',
-];
+// ⚠ scripts/prerender.mjs 의 'kr/school'·'school' 본문과 같은 내용을 유지할 것(콘텐츠 패리티 — 다르면 클로킹으로 보인다).
 
 const STEPS = [1, 2, 3] as const;
 const WHYS = [1, 2, 3, 4] as const;
@@ -31,22 +22,25 @@ const LEAD_WHY = 1;
 const WIDE_WHYS: ReadonlySet<number> = new Set([1, 4]);
 const FAQS = [1, 2, 3, 4, 5] as const;
 const MANAGE_PATH = '/school/manage';
+/** 맨 아래 안내 칸이 가는 곳 — 렌탈은 국내 행사만 받아 한국어 화면에만 두고, 영어 화면은 학생 정보 안내에서 처리방침으로 */
+const ASIDE = {
+  ko: { to: RENTAL_PATH, state: rentalLinkState('school') },
+  en: { to: '/privacy', state: undefined },
+} as const;
 
 export default function SchoolPage() {
   const { t } = useTranslation();
   const nav = useNavigate();
   const [leagues, setLeagues] = useState<Category[]>([]);
+  const screen = currentLang();
 
   useEffect(() => {
-    trackOnce('school_visit');
+    trackOnce('school_visit', metaLine({ ui: screen }));
     api
       .categories()
-      .then((cats) => {
-        const byCode = new Map(cats.map((c) => [c.code, c]));
-        setLeagues(SCHOOL_LEAGUE_CODES.map((code) => byCode.get(code)).filter((c): c is Category => !!c));
-      })
+      .then((cats) => setLeagues(schoolLeagues(cats, screen)))
       .catch(() => setLeagues([])); // 리그 칩은 부가 정보 — 실패해도 페이지는 그대로
-  }, []);
+  }, [screen]);
 
   const goManage = () => nav(MANAGE_PATH);
 
@@ -128,12 +122,11 @@ export default function SchoolPage() {
         </button>
       </div>
 
-      {/* 학교 축제·행사용 키오스크 렌탈 안내로 가는 입구 */}
-      <aside className="hm-panel hr-card mt-10" aria-labelledby="school-festival">
-        <h2 id="school-festival" className="hr-h3">{t('classroom.festivalTitle')}</h2>
-        <p className="hr-body">{t('classroom.festivalBody')}</p>
-        <Link to={RENTAL_PATH} state={rentalLinkState('school')} className="hr-darklink">
-          {t('classroom.festivalLink')}
+      <aside className="hm-panel hr-card mt-10" aria-labelledby="school-aside">
+        <h2 id="school-aside" className="hr-h3">{t('classroom.asideTitle')}</h2>
+        <p className="hr-body">{t('classroom.asideBody')}</p>
+        <Link to={ASIDE[screen].to} state={ASIDE[screen].state} className="hr-darklink">
+          {t('classroom.asideLink')}
         </Link>
       </aside>
     </div>

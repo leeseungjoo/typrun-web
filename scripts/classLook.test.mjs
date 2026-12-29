@@ -1,8 +1,9 @@
-// 수업 게임의 캐릭터 · 일반 목록에 올리는 리그 규칙 — 실행: node --test scripts/classLook.test.mjs (Node 24, .ts 직접 import)
+// 수업 게임의 캐릭터와 리그 카드 그림(어느 리그를 목록에 올리는지는 leagueList.test.mjs) — 실행: node --test scripts/classLook.test.mjs (Node 24, .ts 직접 import)
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { castForClass, castForLeague } from '../src/components/game/heist/heistCast.ts';
-import { CLASS_ONLY_LEAGUE_CODES, listedLeagues } from '../src/lib/leagueList.ts';
+import { leagueArtSrc } from '../src/components/league/leagueArt.ts';
 
 test('수업 게임에서는 도둑이 주인공으로 나오지 않는다', () => {
   assert.equal(castForLeague('ko_words'), 'thief');
@@ -21,24 +22,16 @@ test('제 캐릭터가 있는 리그는 수업에서도 그 캐릭터다', () =>
   assert.equal(castForClass('prev_school_violence'), 'student');
 });
 
-const leagues = [
-  { seq: 19, code: 'ko_words' },
-  { seq: 21, code: 'prev_school_violence' },
-  { seq: 22, code: 'prev_cyber_violence' },
-  { seq: 12, code: 'anti_gambling' },
-];
-
-test('수업에서만 쓰는 리그는 일반 목록에서 빠진다', () => {
-  assert.deepEqual(listedLeagues(leagues).map((c) => c.code), ['ko_words', 'anti_gambling']);
-  assert.equal(CLASS_ONLY_LEAGUE_CODES.has('anti_gambling'), false);
+test('영어 새 리그 — 자판 첫걸음은 병아리, 학교 낱말은 학생이 달린다', () => {
+  assert.equal(castForLeague('en_first_keys'), 'chick');
+  assert.equal(castForLeague('en_school'), 'student');
+  for (const code of ['en_first_keys', 'en_school', 'en_basic', 'en_animals', 'en_movies']) assert.notEqual(castForClass(code), 'thief', code);
 });
 
-test('주소로 지목해 들어온 수업용 리그는 남긴다', () => {
-  assert.deepEqual(listedLeagues(leagues, 22).map((c) => c.code), ['ko_words', 'prev_cyber_violence', 'anti_gambling']);
-});
-
-test('원본 목록은 바꾸지 않는다', () => {
-  const before = leagues.length;
-  listedLeagues(leagues);
-  assert.equal(leagues.length, before);
+test('리그 카드 그림은 실제로 있는 파일을 가리킨다', () => {
+  for (const code of ['en_first_keys', 'en_school', 'ko_words', '아직 없는 리그']) {
+    assert.ok(existsSync(new URL(`../public${leagueArtSrc({ code })}`, import.meta.url)), code);
+  }
+  assert.notEqual(leagueArtSrc({ code: 'en_first_keys' }), leagueArtSrc({ code: '아직 없는 리그' }));
+  assert.notEqual(leagueArtSrc({ code: 'en_school' }), leagueArtSrc({ code: '아직 없는 리그' }));
 });
