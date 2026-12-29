@@ -299,6 +299,7 @@ export const ko = {
     saveFailed: '저장 실패: {{err}}',
     seasonRank: '시즌 순위',
     accuracy: '정확도',
+    speed: '분당 단어', // 1분에 맞힌 단어 수. 표준 WPM(글자 ÷ 5 ÷ 분)은 타자 테스트(test.unitEn)에서만 쓴다
     maxCombo: '최대 콤보',
     correctMissed: '정답 / 놓침',
     tryAgain: '다시 도전',
@@ -409,6 +410,7 @@ export const ko = {
     noHistoryHint: '랭킹 리그에서 플레이하면 여기에 쌓여요 (연습 리그는 미집계)',
     combo: '콤보 {{n}}',
     accuracy: '정확도 {{n}}%',
+    speed: '분당 {{n}}단어',
     changePassword: '비밀번호 변경',
     socialNoPassword: '소셜 로그인({{provider}}) 계정은 비밀번호가 없어요.',
     socialLoginHint: '해당 서비스에서 로그인하세요.',
@@ -501,6 +503,7 @@ export const ko = {
     instantLabel: '즉시',
     emptySlot: '슬롯 {{n}} (비어있음)',
     inputPlaceholder: '단어 입력 후 Enter · 1~5 아이템',
+    inputPlaceholderPhone: '입력 후 Enter',
     wordInput: '단어 입력',
     keyboardOnly: '직접 키보드 입력만 가능해요',
     opponentInput: '{{name}}의 입력',
@@ -570,8 +573,11 @@ export const ko = {
     referralEventRanking: '친구초대 이벤트 랭킹',
     myInfo: '내 정보',
     login: '로그인',
+    // …Phone = 휴대폰 문구. 폭 320px 에서도 다 보이게 짧게 둔다(lib/inputHint.ts)
     inputPlaceholderSuper: '단어 입력 후 Enter 또는 스페이스로 넘기기!',
+    inputPlaceholderSuperPhone: '입력 후 Enter나 스페이스',
     inputPlaceholder: '단어 입력 후 Enter · 1~5 키로 아이템 사용',
+    inputPlaceholderPhone: '단어 입력 후 Enter',
     toHome: '홈으로',
     home: '홈',
     inputWarn: '⌨ 직접 키보드 입력만 가능해요 (붙여넣기·음성입력 불가)',
@@ -887,7 +893,7 @@ export const ko = {
     down: '지난 판보다 −{{delta}}점',
     same: '지난 판과 같은 점수',
     myBest: '내 최고 {{best}}점',
-    wpmUp: 'WPM +{{delta}}',
+    wpmUp: '분당 단어 +{{delta}}',
   },
   // 서버 오류 문구 — 어떤 오류가 어느 열쇠인지는 lib/serverMessage.ts. 한국어 화면은 서버 문장이 있으면 그것을 먼저 쓴다.
   serverErrors: {

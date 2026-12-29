@@ -512,7 +512,7 @@ export default function ProfilePage() {
                     </div>
                     <div className="text-right shrink-0">
                       <div className="font-bold tabular-nums">{h.score.toLocaleString()}</div>
-                      <div className="text-[10px] text-white/40 tabular-nums">{h.wpm} WPM</div>
+                      <div className="text-[10px] text-white/40 tabular-nums">{t('profile.speed', { n: h.wpm })}</div>
                     </div>
                   </li>
                 ))}

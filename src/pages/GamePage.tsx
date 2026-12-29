@@ -8,6 +8,7 @@ import { chipBgm } from '../lib/chipBgm';
 import { clearScore, tierFactor } from '../lib/score';
 import { useAuth } from '../contexts/AuthContext';
 import { useVisualViewportBox } from '../hooks/useKeyboardInset';
+import { useInputHint } from '../hooks/useInputHint';
 import RunnerScene from '../components/game/RunnerScene';
 import HeistScene from '../components/game/heist/HeistScene';
 import HeistDemoScene from '../components/heist/HeistDemoScene';
@@ -245,6 +246,7 @@ export default function GamePage() {
   const [catInfo, setCatInfo] = useState<Category | null>(null);
   const [isPractice, setIsPractice] = useState(false);
   const [isSuperBeginner, setIsSuperBeginner] = useState(false);
+  const inputHint = useInputHint(isSuperBeginner ? 'beginner' : 'game');
   // 퍼널 측정용 판 종류 — 시작(play_game)과 끝(round_end)이 같은 이름을 쓴다
   const playKind = classCtx ? 'class' : dailyCtx ? 'daily' : isPractice ? 'practice' : isSuperBeginner ? 'beginner' : 'ranking';
   const [phase, setPhase] = useState<Phase>('loading');
@@ -1065,9 +1067,7 @@ export default function GamePage() {
           }
         }
       }}
-      placeholder={isSuperBeginner
-        ? t('game.inputPlaceholderSuper')
-        : t('game.inputPlaceholder')}
+      placeholder={inputHint}
       className={
         isHeist
           ? `heist-input${inputWarn ? ' is-warn' : ''}`

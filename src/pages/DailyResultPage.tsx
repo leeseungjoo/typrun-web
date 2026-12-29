@@ -161,7 +161,7 @@ export default function DailyResultPage() {
 
       <div className="mt-4 w-full max-w-md grid grid-cols-2 min-[360px]:grid-cols-4 gap-2">
         <Stat label={t('gameover.accuracy')} value={`${accuracyPct}%`} />
-        <Stat label="WPM" value={result.wpm} />
+        <Stat label={t('gameover.speed')} value={result.wpm} />
         <Stat label={t('gameover.maxCombo')} value={result.max_combo} />
         <Stat label={t('gameover.correctMissed')} value={`${result.correct_count} / ${result.miss_count}`} />
       </div>

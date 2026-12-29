@@ -10,6 +10,7 @@ import { itemHint, itemName } from '../../lib/itemText';
 import { POPUP_BOX_FIT, WORD_BOX_FIT, WORD_TEXT_FIT, fieldAnchor, olderOnTop } from '../../lib/fieldAnchor';
 import { useBattleEngine, INITIAL_HP } from '../../hooks/useBattleEngine';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
+import { useInputHint } from '../../hooks/useInputHint';
 import type { BattleSocket } from '../../lib/battleSocket';
 import type { PlayerInfo } from '../../lib/battleProtocol';
 import type { Word } from '../../api/types';
@@ -69,6 +70,7 @@ export default function BattleGame({
   const nav = useNavigate();
   const { t } = useTranslation();
   const kbInset = useKeyboardInset(); // 모바일 키보드 높이 — 하단 입력/아이템을 키보드 위로 올리기 위함
+  const inputHint = useInputHint('battle');
 
   // 게스트 가입 전환 — 추천인(호스트 seq)을 localStorage 에 심고 로그인/가입으로(가입 시 ?ref 귀속).
   const goSignup = useCallback(() => {
@@ -631,7 +633,7 @@ export default function BattleGame({
               onCompositionEnd={eng.bind.onCompositionEnd}
               onPaste={eng.bind.onPaste}
               onDrop={eng.bind.onDrop}
-              placeholder={t('battle.inputPlaceholder')}
+              placeholder={inputHint}
               aria-label={t('battle.wordInput')}
               className={`w-full px-3 py-2.5 rounded-xl bg-white/10 border text-center outline-none transition-colors ${
                 eng.inputWarn ? 'border-red-500/80' : 'border-white/20 focus:border-white/50'
