@@ -35,7 +35,6 @@ const BY_PATH: ReadonlyMap<string, CodeTable> = new Map<string, CodeTable>([
   ['/auth/login_email', { '10': 'wrongLogin', '30': 'wrongLogin', '31': 'disabled', '32': 'socialAccount', '33': 'needVerify' }],
   ['/auth/reset_password', { '10': 'linkInvalid', '11': 'shortPassword', '30': 'linkInvalid', '31': 'linkUsed', '32': 'linkExpired' }],
   ['/auth/change_password', { '11': 'shortPassword', '32': 'socialAccount', '33': 'wrongPassword' }],
-  ['/auth/update_email', { '10': 'badEmail', '20': 'emailTaken' }],
   [
     '/auth/update_profile',
     { '10': 'badEmail', '11': 'badNickname', '12': 'badNickname', '13': 'badBio', '14': 'badBio', '15': 'badImage', '16': 'badImage', '20': 'emailTaken' },

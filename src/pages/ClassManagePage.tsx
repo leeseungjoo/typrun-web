@@ -193,7 +193,7 @@ function MyClassList() {
             <div className="min-w-0 flex-1 basis-full sm:basis-0">
               <p className="font-bold truncate">{r.title}</p>
               <p className="text-xs text-white/60 mt-0.5">
-                {r.category_name} · {t('classroom.players', { n: r.players })} · {t('classroom.plays', { n: r.plays })} ·{' '}
+                {r.category_name} · {t('classroom.players', { count: r.players })} · {t('classroom.plays', { count: r.plays })} ·{' '}
                 <span className="whitespace-nowrap">{t('classroom.createdAt', { date: r.reg_date.slice(0, 10) })}</span>
               </p>
             </div>

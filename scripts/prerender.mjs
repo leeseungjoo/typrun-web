@@ -85,8 +85,9 @@ const PAGES = [
       <main>
         <h1>Free Online Typing Game and Multiplayer Typing Battles — TypRun</h1>
         <p>TypRun is a free typing game that runs in your browser — no install, no signup.
-           Type the falling words before they pile up, race a friend in real time, measure your
-           WPM and accuracy, and climb the leaderboard that resets on the 1st of every month.</p>
+           Type the falling words before they pile up, race a friend in real time, check your
+           WPM and accuracy in the typing test, and climb the leaderboard that resets on the
+           1st of every month.</p>
         <h2>Typing speed test — WPM and accuracy</h2>
         <p>Choose 15, 30 or 60 seconds and get words per minute, accuracy and consistency.
            Korean and English word sets are both supported.</p>
@@ -131,7 +132,7 @@ const PAGES = [
         <h1>무료 타자게임과 온라인 타자연습 — 타입런(TypRun)</h1>
         <p>타입런은 설치도 회원가입도 없이 브라우저에서 바로 시작하는 무료 타자게임입니다.
            위에서 떨어지는 단어를 입력해 없애는 방식이라 타자연습이 게임처럼 진행되고,
-           한글은 분당 타수, 영어는 WPM으로 속도가 기록됩니다.</p>
+           1분에 맞힌 단어 수와 정확도가 기록됩니다.</p>
         <h2>게임 모드</h2>
         <p>떨어지는 단어를 입력하는 기본 게임, 시간을 정해 속도를 재는 타자 속도 테스트,
            단어를 모두 입력해 결승선까지 달리는 타자 레이스, 초대 링크로 친구와 겨루는
@@ -178,7 +179,7 @@ const PAGES = [
            per minute, accuracy and consistency in real time and saves your personal best.
            English and Korean word sets are both supported — no signup required.</p>
         <h2>What the numbers mean</h2>
-        <p>WPM counts correctly typed words per minute, accuracy is the share of correct
+        <p>WPM counts every five correct characters as one word, accuracy is the share of correct
            keystrokes, and consistency shows how steady your pace stays. Press Tab to retake.</p>
       </main>
       <footer>${OPERATOR_FOOTER_EN}</footer>`,

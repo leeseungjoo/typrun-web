@@ -140,7 +140,7 @@ export default function TypingStatsPage() {
                     <div className="font-impact text-4xl text-white tabular-nums leading-none">{pb.speed}</div>
                     <div className="text-[10px] text-white/40 mt-0.5">{unit(pb.locale)}</div>
                     <div className="text-xs text-white/55 mt-2 tabular-nums">
-                      {pb.accuracy}% · {pb.play_count}{t('stats.plays')}
+                      {pb.accuracy}% · {t('stats.plays', { count: pb.play_count })}
                     </div>
                   </motion.div>
                 ))}

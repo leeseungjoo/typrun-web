@@ -203,7 +203,7 @@ export default function GameOverPage() {
         isHeist ? 'pt-[clamp(16px,4.5dvh,56px)] pb-[clamp(12px,2.5dvh,28px)]' : 'justify-center py-5 md:gap-6'
       }`}
     >
-      <div className={`w-full grid items-center gap-4 md:gap-8 ${hasGuestCta ? 'max-w-4xl md:grid-cols-2' : 'max-w-xl'}`}>
+      <div className={`w-full grid grid-cols-1 items-center gap-4 md:gap-8 ${hasGuestCta ? 'max-w-4xl md:grid-cols-2' : 'max-w-xl'}`}>
         {/* 결과: 포즈 → GAME OVER → 점수 → (저장 상태) → 스탯 4칸 */}
         <section className="flex flex-col items-center min-w-0">
           {/* 포즈 그림은 세로가 넉넉할 때만 — 낮은 화면에서는 뒤에서 달리는 도둑을 가리지 않게 뺀다 */}

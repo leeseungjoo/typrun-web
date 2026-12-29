@@ -52,17 +52,18 @@ export default function TopBar() {
           <>
             <button
               onClick={() => nav('/profile')}
-              className="topbtn flex-col !items-start !gap-0 leading-tight"
+              className="topbtn min-w-0 flex-col !items-start !gap-0 leading-tight"
               title={t('topbar.myInfo')}
             >
-              <span className="font-bold">{user.nickname}</span>
+              {/* 별명은 20자까지 된다 — 폰에서 오른쪽 언어·홈 단추를 덮지 않게 남는 자리만큼만 보인다 */}
+              <span className="font-bold max-w-full truncate">{user.nickname}</span>
               {(user.best_score ?? 0) > 0 && (
-                <span className="text-[9px] opacity-70 tabular-nums font-semibold">
+                <span className="text-[9px] max-w-full truncate opacity-70 tabular-nums font-semibold">
                   {t('topbar.best', { score: user.best_score?.toLocaleString() })}
                 </span>
               )}
             </button>
-            <button className="topbtn" onClick={() => logout()}>
+            <button className="topbtn shrink-0" onClick={() => logout()}>
               {t('topbar.logout')}
             </button>
           </>
@@ -75,12 +76,15 @@ export default function TopBar() {
           </button>
         )}
 
+        {/* 자리가 모자라면 별명보다 먼저 줄어든다(좁은 폰에서는 그림만). 폰의 안쪽 화면은 홈 단추까지 있어 자리가 없다 — 메인에서만 보인다 */}
         {eventTitle && !onInsider && (
           <button
-            className="topbtn topbtn-event truncate max-w-[44vw]"
+            className={`topbtn topbtn-event min-w-[46px] max-w-[44vw] shrink-[4] ${isHome ? '' : 'max-sm:hidden'}`}
             onClick={() => nav('/insider')}
+            title={eventTitle}
           >
-            🤝 {eventTitle}
+            <span aria-hidden="true">🤝</span>
+            <span className="min-w-0 truncate">{eventTitle}</span>
           </button>
         )}
       </div>

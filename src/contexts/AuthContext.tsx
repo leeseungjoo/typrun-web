@@ -16,7 +16,6 @@ interface AuthState {
   loginEmail: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
-  updateEmail: (email: string) => Promise<void>;
   updateProfile: (form: UpdateProfileForm) => Promise<void>;
 }
 
@@ -60,18 +59,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const updateEmail = useCallback(async (email: string) => {
-    const u = await authApi.updateEmail(email);
-    setUser(u);
-  }, []);
-
   const updateProfile = useCallback(async (form: UpdateProfileForm) => {
     const u = await authApi.updateProfile(form);
     setUser(u);
   }, []);
 
   return (
-    <AuthCtx.Provider value={{ user, loading, signupEmail, loginEmail, logout, refresh, updateEmail, updateProfile }}>
+    <AuthCtx.Provider value={{ user, loading, signupEmail, loginEmail, logout, refresh, updateProfile }}>
       {children}
     </AuthCtx.Provider>
   );

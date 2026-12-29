@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -9,7 +9,7 @@ import { ITEM_POOL, type ItemEffect } from '../../lib/items';
 import { itemHint, itemName } from '../../lib/itemText';
 import { POPUP_BOX_FIT, WORD_BOX_FIT, WORD_TEXT_FIT, fieldAnchor, olderOnTop } from '../../lib/fieldAnchor';
 import { useBattleEngine, INITIAL_HP } from '../../hooks/useBattleEngine';
-import { useKeyboardInset } from '../../hooks/useKeyboardInset';
+import { useVisualViewportBox } from '../../hooks/useKeyboardInset';
 import { useInputHint } from '../../hooks/useInputHint';
 import type { BattleSocket } from '../../lib/battleSocket';
 import type { PlayerInfo } from '../../lib/battleProtocol';
@@ -20,6 +20,11 @@ const MAX_HP = 10;
 const WIN_THRESHOLD = 200; // 1등 점수가 이 미만이면 무효판(드로우) — ws managers.ts 와 동일(수정요청4: 200)
 const OPP_TYPING_TTL_MS = 1500; // 상대 타이핑 표시 자동 만료
 const STATE_SYNC_MS = 600; // 내 점수/콤보/생명 미러 동기화 주기
+// 단어 위에 얹히는 칩이라 뒤가 비치지 않게 바탕을 진하게 둔다
+const EFFECT_CHIP = 'text-xs px-2 py-0.5 rounded-full border border-white/20 bg-[#0F1226]/90';
+// 일반 게임 표시줄(HeistHud)의 하트와 같은 모양
+const HEART_PATH =
+  'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
 
 interface OppState {
   nickname: string;
@@ -69,7 +74,7 @@ export default function BattleGame({
 }: BattleGameProps) {
   const nav = useNavigate();
   const { t } = useTranslation();
-  const kbInset = useKeyboardInset(); // 모바일 키보드 높이 — 하단 입력/아이템을 키보드 위로 올리기 위함
+  const vvBox = useVisualViewportBox(); // 폰 자판이 올라오면 배틀 화면 전체를 '보이는 영역'에 맞춘다(일반 게임과 같은 방식)
   const inputHint = useInputHint('battle');
 
   // 게스트 가입 전환 — 추천인(호스트 seq)을 localStorage 에 심고 로그인/가입으로(가입 시 ?ref 귀속).
@@ -419,34 +424,52 @@ export default function BattleGame({
   const blurOn = eng.effects.some((e) => e.effect === 'blur');
 
   return (
-    <div className="fixed inset-0 z-40 bg-[#0F1226] overflow-hidden" role="group" aria-label={t('battle.gameInProgress')}>
-      {/* 상단 HUD — 좌: 나 / 중앙: 시간 / 우: 상대(컴팩트) + 나가기 */}
-      <div className="absolute top-0 inset-x-0 z-30 flex items-center justify-between gap-2 px-3 py-2 border-b border-white/10 bg-black/45 backdrop-blur-sm">
+    // 위 표시줄 · 단어 자리 · 아래 표시줄을 세로로 쌓는다 — 표시줄이 몇 줄이 되든 단어를 덮지 않는다.
+    // 단어 위치는 단어 자리의 %라 자리 높이가 기기마다 달라도 떨어지는 시간은 같다(대결 공평).
+    // 표시줄의 글은 모두 한 줄로 묶어 둔다 — 판 도중에 줄이 늘면 단어 자리가 출렁인다.
+    // justify-end: 휴대폰을 눕히고 자판까지 띄우면 두 표시줄이 다 못 들어간다 — 그때 위쪽이 잘리고 입력칸은 남는다.
+    // 큰 그림자는 자판이 올라오고 내려갈 때 뒤의 메뉴 배경이 비치지 않게 바탕색을 화면 끝까지 잇는 것.
+    <div
+      className="fixed inset-x-0 z-40 bg-[#0F1226] shadow-[0_0_0_100vmax_#0F1226] overflow-hidden flex flex-col justify-end"
+      style={{ top: vvBox?.top ?? 0, height: vvBox ? vvBox.height : '100dvh' }}
+      role="group"
+      aria-label={t('battle.gameInProgress')}
+    >
+      {/* 상단 HUD — 좌: 나 / 중앙: 시간 / 우: 상대(컴팩트) + 나가기. 폰에서는 하트 아래에 점수를 놓는다 */}
+      <div className="relative z-30 shrink-0 flex items-center justify-between gap-2 px-3 py-2 max-md:py-1 border-b border-white/10 bg-black/45 backdrop-blur-sm">
         {/* 나 */}
-        <div className="flex items-center gap-2 min-w-0">
-          <Hearts hp={eng.hp} max={MAX_HP} label={t('battle.myLives', { hp: eng.hp, max: MAX_HP })} small />
-          <span className="font-impact text-2xl leading-none" aria-label={t('battle.myScore', { score: eng.score })}>
-            {eng.score.toLocaleString()}
-          </span>
-          <span className="text-xs text-orange-300/90">🔥{eng.combo}</span>
+        <div className="shrink-0 flex items-center gap-2 max-md:flex-col max-md:items-start max-md:gap-1">
+          <Hearts hp={eng.hp} max={MAX_HP} label={t('battle.myLives', { hp: eng.hp, max: MAX_HP })} />
+          <div className="flex items-center gap-2 max-md:gap-1 whitespace-nowrap">
+            <span className="font-impact text-2xl leading-none max-md:text-xl/none" aria-label={t('battle.myScore', { score: eng.score })}>
+              {eng.score.toLocaleString()}
+            </span>
+            <span className="text-xs text-orange-300/90">🔥{eng.combo}</span>
+          </div>
         </div>
 
         {/* 중앙 시간 */}
-        <div className="text-center leading-tight shrink-0">
-          <span className="block text-sm text-white/80" aria-label={t('battle.timeLeft', { sec: eng.timeLeft })}>
+        <div className="flex-1 min-w-0 text-center leading-tight">
+          <span className="block text-sm text-white/80 whitespace-nowrap" aria-label={t('battle.timeLeft', { sec: eng.timeLeft })}>
             <span aria-hidden>⏱</span> {eng.timeLeft}s
           </span>
-          <span className="block text-[10px] text-amber-300/90">{t('battle.thresholdRule', { n: WIN_THRESHOLD })}</span>
+          <span className="block text-[10px] text-amber-300/90 whitespace-nowrap">
+            {t('battle.thresholdRule', { n: WIN_THRESHOLD })}
+            <span className="max-md:hidden"> · </span>
+            <span className="max-md:block">{t('battle.thresholdVoid')}</span>
+          </span>
         </div>
 
         {/* 상대(컴팩트) + 나가기 */}
-        <div className="flex items-center gap-2 min-w-0 justify-end">
-          <div className="text-right leading-none min-w-0">
-            <span className="block text-[11px] text-white/55 truncate max-w-[26vw]">{opp.nickname}</span>
-            <div className="flex items-center justify-end gap-1.5 mt-0.5">
-              <Hearts hp={opp.hp} max={MAX_HP} label={t('battle.oppLives', { hp: opp.hp, max: MAX_HP })} small />
-              <span className="font-impact text-xl leading-none tabular-nums">{opp.score.toLocaleString()}</span>
-              <span className="text-[11px] text-orange-300/90">🔥{opp.combo}</span>
+        <div className="shrink-0 flex items-center gap-2 max-md:gap-1.5 justify-end">
+          <div className="text-right leading-none">
+            <span className="block text-[11px] text-white/55 truncate max-w-[26vw] max-md:max-w-[90px] ml-auto">{opp.nickname}</span>
+            <div className="flex items-center justify-end gap-1.5 mt-0.5 max-md:flex-col max-md:items-end max-md:gap-1 max-md:mt-1">
+              <Hearts hp={opp.hp} max={MAX_HP} label={t('battle.oppLives', { hp: opp.hp, max: MAX_HP })} />
+              <div className="flex items-center gap-1.5 max-md:gap-1 whitespace-nowrap">
+                <span className="font-impact text-xl leading-none max-md:text-lg/none tabular-nums">{opp.score.toLocaleString()}</span>
+                <span className="text-[11px] text-orange-300/90">🔥{opp.combo}</span>
+              </div>
             </div>
           </div>
           <button
@@ -459,11 +482,8 @@ export default function BattleGame({
         </div>
       </div>
 
-      {/* 본문 — 전체 폭 내 필드: 단어가 화면 전체에서 내려온다(한쪽 몰림 해소). 모바일 키보드만큼 하단을 더 띄움. */}
-      <div
-        className="absolute top-[60px] inset-x-0 overflow-hidden"
-        style={{ bottom: 150 + kbInset }}
-      >
+      {/* 본문 — 전체 폭 내 필드: 단어가 화면 전체에서 내려온다(한쪽 몰림 해소). 두 표시줄 사이의 남는 자리를 모두 쓴다. */}
+      <div className="relative flex-1 min-h-0 overflow-hidden">
         <AnimatePresence>
           {olderOnTop(eng.active).map((a) => (
             <motion.div
@@ -532,20 +552,17 @@ export default function BattleGame({
         ))}
       </div>
 
-      {/* 하단 — 아이템덱 + 효과 + 양분 입력. 모바일 키보드가 가리지 않게 키보드 높이만큼 위로. */}
-      <div
-        className="absolute bottom-0 inset-x-0 z-30 border-t border-white/10 bg-black/40 backdrop-blur-sm transition-transform"
-        style={kbInset ? { transform: `translateY(-${kbInset}px)` } : undefined}
-      >
-        {/* 활성 효과 + 방어막 */}
+      {/* 하단 — 아이템덱 + 효과 + 양분 입력 */}
+      <div className="relative z-30 shrink-0 border-t border-white/10 bg-black/40 backdrop-blur-sm">
+        {/* 활성 효과 + 방어막 — 판 도중에 생겼다 사라지는 줄이라 단어 자리를 밀지 않게 표시줄 위에 얹는다 */}
         {(eng.effects.length > 0 || eng.shields > 0) && (
-          <div className="px-3 pt-1.5 flex items-center justify-center gap-2 flex-wrap">
-            {eng.shields > 0 && <span className="text-xs font-bold text-cyan-300">🛡 {eng.shields}</span>}
+          <div className="absolute bottom-full inset-x-0 px-3 pb-1.5 flex items-center justify-center gap-2 flex-wrap pointer-events-none">
+            {eng.shields > 0 && <span className={`${EFFECT_CHIP} font-bold text-cyan-300`}>🛡 {eng.shields}</span>}
             {eng.effects.map((e) => {
               const def = ITEM_POOL.find((i) => i.effect === e.effect);
               const remain = Math.max(0, (e.endsAt - performance.now()) / 1000);
               return (
-                <span key={e.id} className="text-xs px-2 py-0.5 rounded-full border border-white/20 bg-white/10">
+                <span key={e.id} className={EFFECT_CHIP}>
                   {def?.icon} {itemName(t, e.effect)} <span className="opacity-70 tabular-nums">{remain.toFixed(1)}s</span>
                 </span>
               );
@@ -554,8 +571,8 @@ export default function BattleGame({
           </div>
         )}
 
-        {/* 아이템 가이드 — 슬롯/즉시 아이템 한 줄 안내(수정요청4) */}
-        <div className="px-3 pt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[10px] leading-none opacity-80 select-none pointer-events-none">
+        {/* 아이템 가이드 — 슬롯/즉시 아이템 한 줄 안내(수정요청4). 폰에서는 세 줄로 꺾여 단어 자리를 먹어 접는다(일반 게임과 같게) */}
+        <div className="max-md:hidden px-3 pt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[10px] leading-none opacity-80 select-none pointer-events-none">
           <span className="font-bold text-white/45">📦{t('battle.slotLabel')}</span>
           {ITEM_POOL.filter((i) => i.slot).map((i) => (
             <span key={i.effect} className="inline-flex items-center gap-0.5 text-white/80">
@@ -594,11 +611,11 @@ export default function BattleGame({
         {/* 하트 + 유저명 — 입력창 바로 위(좌 나 / 우 상대), 수정요청4 */}
         <div className="px-3 pt-1 flex items-stretch gap-2 text-xs">
           <div className="w-1/2 flex items-center justify-center gap-2 min-w-0">
-            <Hearts hp={eng.hp} max={MAX_HP} label={t('battle.myLives', { hp: eng.hp, max: MAX_HP })} small />
+            <Hearts hp={eng.hp} max={MAX_HP} />
             <span className="text-white/75 font-semibold truncate">{myNickname}</span>
           </div>
           <div className="w-1/2 flex items-center justify-center gap-2 min-w-0">
-            <Hearts hp={opp.hp} max={MAX_HP} label={t('battle.oppLives', { hp: opp.hp, max: MAX_HP })} small />
+            <Hearts hp={opp.hp} max={MAX_HP} />
             <span className="text-white/55 truncate">{opp.nickname}</span>
           </div>
         </div>
@@ -663,7 +680,7 @@ export default function BattleGame({
                 />
               )}
             </AnimatePresence>
-            <span className={`text-lg ${opp.typingWord ? 'font-bold' : 'text-white/30 text-sm'}`}>
+            <span className={`min-w-0 truncate text-lg ${opp.typingWord ? 'font-bold' : 'text-white/30 text-sm'}`}>
               {opp.typingWord ? `${opp.typingWord}…` : t('battle.opponentInput', { name: opp.nickname })}
             </span>
           </div>
@@ -682,13 +699,22 @@ function BStat({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-function Hearts({ hp, max, label, small }: { hp: number; max: number; label: string; small?: boolean }) {
+// 생명 한 줄. 글자 하트(❤)는 기기마다 폭이 달라 폰에서 여러 줄로 꺾였다 → 한 장의 그림으로 그려 줄이 바뀔 수 없게 한다.
+// 같은 생명이 위아래 두 번 나온다 — 화면 읽기 프로그램이 두 번 읽지 않게 이름(label)은 위쪽에만 준다.
+const HEART_PITCH = 22; // 하트 하나가 차지하는 폭(그림은 2~22, 앞뒤로 1씩 띄운다)
+const Hearts = memo(function Hearts({ hp, max, label }: { hp: number; max: number; label?: string }) {
   return (
-    <span className={small ? 'text-sm tracking-wide' : 'text-base tracking-wide'} aria-label={label}>
-      <span aria-hidden>
-        {'❤'.repeat(Math.max(0, hp))}
-        <span className="opacity-25">{'❤'.repeat(Math.max(0, max - hp))}</span>
-      </span>
-    </span>
+    <svg
+      viewBox={`1 0 ${max * HEART_PITCH} 24`}
+      className="shrink-0 w-auto h-[15px] max-md:h-[10px]"
+      fill="currentColor"
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={!label}
+    >
+      {Array.from({ length: max }, (_, i) => (
+        <path key={i} d={HEART_PATH} transform={`translate(${i * HEART_PITCH} 0)`} opacity={i < hp ? 1 : 0.25} />
+      ))}
+    </svg>
   );
-}
+});

@@ -382,7 +382,7 @@ export default function TapRunnerPage() {
           <p className="mt-3 text-white/80 leading-relaxed">
             {t('tap.caught')}<br />
             <span className="text-2xl font-impact text-yellow-300">{score.toLocaleString()}</span>
-            <span className="text-white/50 text-sm"> · {t('tap.wordsLearned', { n: clears })}</span>
+            <span className="text-white/50 text-sm"> · {t('tap.wordsLearned', { count: clears })}</span>
           </p>
           <p className="mt-2 text-sm text-white/50">
             {t('tap.best')}: <span className="text-white/80 font-bold">{best.toLocaleString()}</span>

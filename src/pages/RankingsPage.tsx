@@ -590,7 +590,7 @@ function ScoreRankings({
                 order={i}
                 baseDelay={baseDelay}
                 score={r.best_score.toLocaleString()}
-                meta={`${t('rankings.plays', { n: r.play_count })} · ${relativeTime(r.updated_at, t)}`}
+                meta={`${t('rankings.plays', { count: r.play_count })} · ${relativeTime(r.updated_at, t)}`}
                 onClick={() => onSelect(r)}
               />
             ))}
@@ -610,7 +610,7 @@ function ScoreRankings({
                     <span className="text-right ml-2">
                       <div className="font-bold tabular-nums">{r.best_score.toLocaleString()}</div>
                       <div className="text-[10px] text-white/40">
-                        {t('rankings.plays', { n: r.play_count })} · {relativeTime(r.updated_at, t)}
+                        {t('rankings.plays', { count: r.play_count })} · {relativeTime(r.updated_at, t)}
                       </div>
                     </span>
                   </li>
@@ -759,7 +759,7 @@ function DetailModal({ entry, onClose }: { entry: RankingEntry; onClose: () => v
           </div>
           <div className="text-center">
             <div className="text-xs text-white/40 tracking-wider">{t('rankings.play')}</div>
-            <div className="text-lg font-bold tabular-nums mt-0.5">{t('rankings.plays', { n: entry.play_count })}</div>
+            <div className="text-lg font-bold tabular-nums mt-0.5">{t('rankings.plays', { count: entry.play_count })}</div>
           </div>
         </div>
 

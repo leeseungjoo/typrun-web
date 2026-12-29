@@ -103,7 +103,7 @@ export default function ReferralRankPage() {
                         <span className="text-right ml-2">
                           <div className="font-bold tabular-nums text-emerald-200">
                             {r.invited_count.toLocaleString()}
-                            <span className="text-xs text-white/40 ml-1">{t('rankings.peopleUnit')}</span>
+                            <span className="text-xs text-white/40 ml-1">{t('rankings.peopleUnit', { count: r.invited_count })}</span>
                           </div>
                           {r.last_invited_at && (
                             <div className="text-[10px] text-white/40">{relativeTime(r.last_invited_at, t)}</div>
@@ -154,7 +154,7 @@ function PodiumCard({ entry, index }: { entry: ReferralRankEntry; index: number 
       </div>
       <div className={`text-2xl font-extrabold tabular-nums ${s.text}`}>
         {entry.invited_count.toLocaleString()}
-        <span className="text-sm text-white/40 ml-1">{t('rankings.peopleUnit')}</span>
+        <span className="text-sm text-white/40 ml-1">{t('rankings.peopleUnit', { count: entry.invited_count })}</span>
       </div>
       {entry.last_invited_at && (
         <div className="text-[10px] text-white/40 mt-1">{t('rankings.recent', { time: relativeTime(entry.last_invited_at, t) })}</div>

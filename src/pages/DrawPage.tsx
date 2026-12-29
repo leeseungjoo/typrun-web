@@ -424,14 +424,14 @@ export default function DrawPage() {
     if (!winners.length || !token) return;
     if (token === 'demo') {
       const text = winners.map((w) => w.masked_email).join(', ');
-      doCopy(text, t('draw.copiedWinnersDemo', { n: winners.length }));
+      doCopy(text, t('draw.copiedWinnersDemo', { count: winners.length }));
       return;
     }
     try {
       const res = await api.drawWinners(token, winners.map((w) => w.user_seq));
       const emails = res.winners.map((w) => w.email).filter(Boolean);
       if (!emails.length) { showToast(t('draw.emailFetchFailed')); return; }
-      doCopy(emails.join(', '), t('draw.copiedWinners', { n: emails.length }));
+      doCopy(emails.join(', '), t('draw.copiedWinners', { count: emails.length }));
     } catch (e) {
       showToast(t('draw.emailLookupError', { msg: e instanceof Error ? e.message : String(e) }));
     }
@@ -485,7 +485,7 @@ export default function DrawPage() {
           {usedPrelim && phase !== 'idle' && (
             <> {t('draw.prelimPassedPrefix')} <b className="text-amber-300">{finalistCount.toLocaleString()}</b>{t('draw.prelimPassedSuffix')}</>
           )}
-          {' · '}{t('draw.drawCount', { n: cfg.winner_count })} · {cfg.weight_mode === 'weighted' ? t('draw.weighted') : t('draw.equal')}
+          {' · '}{t('draw.drawCount', { count: cfg.winner_count })} · {cfg.weight_mode === 'weighted' ? t('draw.weighted') : t('draw.equal')}
         </div>
       </div>
 

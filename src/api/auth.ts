@@ -100,9 +100,6 @@ export const authApi = {
   logout(): Promise<void> {
     return postForm<void>('/auth/logout', {});
   },
-  updateEmail(email: string): Promise<AuthUser> {
-    return postForm<AuthUser>('/auth/update_email', { email });
-  },
   updateProfile(form: UpdateProfileForm): Promise<AuthUser> {
     return postForm<AuthUser>('/auth/update_profile', form);
   },

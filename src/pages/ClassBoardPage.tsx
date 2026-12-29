@@ -78,7 +78,7 @@ export default function ClassBoardPage() {
           {entryLock && (
             <span className="px-2.5 py-1 rounded-full bg-amber-300/20 text-amber-100 whitespace-nowrap">{t('classroom.lockedBadge')}</span>
           )}
-          <span className="text-white/75">{t('classroom.players', { n: board.players })} · {t('classroom.plays', { n: board.plays })}</span>
+          <span className="text-white/75">{t('classroom.players', { count: board.players })} · {t('classroom.plays', { count: board.plays })}</span>
         </div>
       </header>
 
@@ -88,7 +88,7 @@ export default function ClassBoardPage() {
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr]">
         <aside className="hm-panel p-5 flex flex-col items-center text-center gap-3 self-start">
           <p className="text-sm font-bold text-white/70">{t('classroom.joinAt')}</p>
           <QrCode value={joinUrl} size={220} />

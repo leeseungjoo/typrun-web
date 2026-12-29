@@ -69,7 +69,7 @@ export default function KioskPage() {
 
       <section className="mt-10" aria-labelledby="kiosk-steps">
         <h2 id="kiosk-steps" className="hr-h2">{t('kiosk.stepsTitle')}</h2>
-        <ol className="grid gap-3 sm:grid-cols-3">
+        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {STEPS.map((n) => (
             <li key={n} className="hm-panel hr-card">
               <span className="hr-step-no" aria-hidden>{n}</span>
@@ -82,7 +82,7 @@ export default function KioskPage() {
 
       <section className="mt-10" aria-labelledby="kiosk-why">
         <h2 id="kiosk-why" className="hr-h2">{t('kiosk.whyTitle')}</h2>
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {WHYS.map((n) => (
             <li key={n} className={`hm-panel hr-card ${WIDE_WHYS.has(n) ? 'sm:col-span-2' : ''} ${n === LEAD_WHY ? 'hr-card--lead' : ''}`}>
               <h3 className="hr-h3">{t(`kiosk.why${n}Title`)}</h3>

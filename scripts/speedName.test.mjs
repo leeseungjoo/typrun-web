@@ -53,3 +53,18 @@ test('타자 테스트는 표준 WPM 그대로 쓴다', () => {
   for (const dict of [ko, en]) assert.equal(dict.test.unitEn, 'WPM');
   assert.match(read('lib/typingTest/score.ts'), /divisor: 5, label: 'WPM'/);
 });
+
+// 검색엔진이 읽는 글도 같은 이름을 쓴다 — 게임을 설명하는 문단에 타자 테스트의 단위가 섞여 있었다(2026-12-29)
+test('검색엔진용 글은 떨어지는 단어 게임의 속도를 WPM·타수로 적지 않는다', () => {
+  const source = readFileSync(new URL('./prerender.mjs', import.meta.url), 'utf8');
+  const paragraphs = (source.match(/<p>[\s\S]*?<\/p>/g) ?? []).map((text) => text.replace(/\s+/g, ' '));
+  const aboutGame = paragraphs.filter((text) => /떨어지는 단어|falling words/.test(text));
+  assert.ok(aboutGame.length >= 2, `게임을 설명하는 문단 ${aboutGame.length}개`);
+  // 쉼표·마침표로 끊은 마디마다 본다 — 문단 어딘가에 '타자 테스트'가 있다고 게임의 WPM 을 봐주지 않게
+  for (const clause of aboutGame.flatMap((text) => text.split(/[,.] /))) {
+    if (/WPM|타수/.test(clause)) assert.match(clause, /in the typing test|타자 (속도 )?테스트/, clause);
+  }
+  const formula = paragraphs.filter((text) => /WPM counts/.test(text));
+  assert.equal(formula.length, 1);
+  assert.match(formula[0], /five/, '표준 WPM 은 글자 다섯을 한 단어로 센다');
+});

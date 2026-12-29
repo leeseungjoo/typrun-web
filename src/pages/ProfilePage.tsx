@@ -227,7 +227,7 @@ export default function ProfilePage() {
       {/* 헤더 — 홈은 공용 상단바(우상단)에 있으므로 제목만 (중복·겹침 방지) */}
       <h2 className="text-2xl font-bold text-center mb-8">{t('profile.title')}</h2>
 
-      <div className="grid md:grid-cols-2 gap-6 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
         {/* ===== 왼쪽 컬럼 ===== */}
         <div>
 
@@ -293,7 +293,7 @@ export default function ProfilePage() {
 
         <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-white/10">
           <Stat label={t('profile.bestScore')} value={(user.best_score ?? 0).toLocaleString()} />
-          <Stat label={t('profile.totalPlays')} value={t('profile.playCount', { n: user.total_play_count ?? 0 })} />
+          <Stat label={t('profile.totalPlays')} value={t('profile.playCount', { count: user.total_play_count ?? 0 })} />
         </div>
       </motion.div>
 
@@ -490,7 +490,7 @@ export default function ProfilePage() {
             <div className="flex items-center justify-between mb-3">
               <div className="text-xs text-white/40 tracking-wider">📜 {t('profile.recentHistory')}</div>
               {history && history.length > 0 && (
-                <div className="text-xs text-white/40">{t('profile.recentCount', { n: history.length })}</div>
+                <div className="text-xs text-white/40">{t('profile.recentCount', { count: history.length })}</div>
               )}
             </div>
             {history === null ? (
