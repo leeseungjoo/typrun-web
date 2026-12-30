@@ -14,6 +14,7 @@ import type {
 } from './types';
 
 import { localizeLeague } from '../lib/leagueName';
+import { seasonOrNull } from '../lib/season';
 import { currentLang, request } from './envelope';
 import { foreignLeagueNames } from './leagueNames';
 
@@ -28,9 +29,9 @@ export const api = {
     return leagues.map((league) => localizeLeague(league, currentLang(), names));
   },
 
-  // 현재 시즌
-  currentSeason(): Promise<Season> {
-    return request<Season>('/current_season');
+  // 현재 시즌. 새 달의 첫 점수가 들어오기 전이면 null
+  currentSeason(): Promise<Season | null> {
+    return request<Partial<Season>>('/current_season').then(seasonOrNull);
   },
 
   // 단어 풀 + 아이템. seed 를 주면(오늘의 도전) 같은 시드를 가진 모두가 같은 단어를 같은 순서로 받는다
