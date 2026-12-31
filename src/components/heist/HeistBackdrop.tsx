@@ -7,6 +7,8 @@ import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import HeistDemoScene from './HeistDemoScene';
 import { readLastCast } from '../game/heist/heistCast';
+import { endingFromState } from '../../lib/roundEnding';
+import { readPendingResult } from '../../lib/pendingResult';
 import './heistMenu.css';
 
 const KEYART_SRC = '/heist/bg/keyart.webp';
@@ -57,15 +59,20 @@ function buildStars(): BackdropStar[] {
 }
 
 export default function HeistBackdrop() {
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
   const tone = backdropTone(pathname);
+  // 방금 한 판이 성공이었는지 — 화면을 옮길 때만 읽는다(결과를 저장하고 나면 붙들어 둔 값이 지워진다)
+  const isEscaped = useMemo(
+    () => pathname.startsWith(GAME_OVER_PATH) && endingFromState(state ?? readPendingResult()) === 'escaped',
+    [pathname, state],
+  );
 
   if (tone === 'none') return <div className="hm-backdrop" data-tone="none" aria-hidden="true" />;
 
   if (tone === 'run') {
     const isGameOver = pathname.startsWith(GAME_OVER_PATH);
-    const mood = isGameOver ? 'chased' : 'attract';
-    // 종료화면은 방금 한 리그의 캐릭터가 쫓기는 장면, 메인은 언제나 도둑
+    // 종료화면은 방금 한 리그의 캐릭터가 쫓기는(성공한 판이면 따돌린) 장면, 메인은 언제나 도둑
+    const mood = !isGameOver ? 'attract' : isEscaped ? 'escaped' : 'chased';
     const cast = isGameOver ? readLastCast() : 'thief';
     return (
       <div className="hm-backdrop" data-tone="run" aria-hidden="true">

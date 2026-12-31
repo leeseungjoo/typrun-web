@@ -312,8 +312,23 @@
   white-space: nowrap;
   overflow: hidden;
 }
-.heist-tab b { color: var(--heist-amber); font-weight: 900; }
-.heist-tab span { overflow: hidden; text-overflow: ellipsis; }
+.heist-tab b { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--heist-amber); font-weight: 900; }
+.heist-tab span { flex-shrink: 99; overflow: hidden; text-overflow: ellipsis; } /* 좁으면 뜻부터 줄인다 */
+/* 방금 얻은 아이템 */
+.heist-picked { display: flex; justify-content: flex-end; min-width: 0; padding-bottom: calc(var(--u) * 14); }
+.heist-picked-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 5px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.heist-picked-chip b { flex: none; font-weight: 800; }
+.heist-picked-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; opacity: 0.92; }
 /* 아이템 목록 — 입력창 윗변에 붙는 어두운 한 줄 띠(뜻 탭이 그 위에 얹힌다) */
 .heist-legend {
   display: flex;
@@ -413,7 +428,12 @@
   .heist-speed { width: calc(var(--u) * 190); }
   .heist-hearts { gap: 3px; }
   .heist-heart { width: calc(var(--u) * 33); height: calc(var(--u) * 33); }
-  .heist-tabrow { grid-template-columns: auto 1fr; }
+  .heist-tabrow { position: relative; grid-template-columns: auto 1fr; }
+  /* 탭 옆에 자리가 없다 — 캐릭터 오른쪽, 발보다 위에 이름과 설명을 두 줄로(--feet-gap = 입력 판에서 발까지, 그 아래는 콤보 자리) */
+  .heist-picked { position: absolute; right: 0; bottom: calc(100% + var(--feet-gap)); width: calc(50% - 44px); padding: 0; }
+  .heist-picked-chip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 6px; padding: 5px 10px; border-radius: 14px; font-size: 13px; line-height: 1.3; }
+  .heist-picked-chip > :first-child { grid-row: 1 / 3; align-self: center; }
+  .heist-picked-chip span { font-size: 11px; }
   .heist-tab { min-width: 0; padding: 0 12px; }
   .heist-bottom { padding-bottom: 10px; }
   .heist-inputbar { padding-left: calc(var(--u) * 14); }

@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import DailyBoard from '../components/daily/DailyBoard';
 import DailyLoginHint from '../components/daily/DailyLoginHint';
 import RecordDelta from '../components/RecordDelta';
+import SurvivalLine from '../components/result/SurvivalLine';
 import '../components/heist/heistMenu.css';
 import { isDailyResult, type DailyGameCtx, type DailyGameResult } from '../lib/dailyCtx';
 import { markPlayedToday } from '../lib/dailyStreak';
@@ -129,7 +130,7 @@ export default function DailyResultPage() {
       <div className="font-impact text-6xl md:text-7xl leading-none text-white drop-shadow-[0_3px_0_rgba(0,0,0,0.45)] mt-2">
         {result.score.toLocaleString()}
       </div>
-      <div className="text-white/50 text-xs mt-1">SCORE</div>
+      <div className="text-white/70 text-sm mt-1"><SurvivalLine sec={result.play_time_sec} roundSec={result.duration_sec} /></div>
 
       {/* 순위 — 제출이 끝나면 '오늘 37명 중 5등' */}
       <div className="mt-4 min-h-[3.5rem] flex flex-col items-center justify-center text-center" role="status">

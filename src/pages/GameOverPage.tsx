@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import BannerSlot from '../components/BannerSlot';
 import RecordDelta from '../components/RecordDelta';
 import DailyEntry from '../components/daily/DailyEntry';
+import SurvivalLine from '../components/result/SurvivalLine';
 import ChallengeSendModal from '../components/challenge/ChallengeSendModal';
 import HeistPose, { poseCastOf } from '../components/heist/HeistPose';
 import '../components/heist/heistMenu.css';
@@ -17,11 +18,11 @@ import { readLastCast } from '../components/game/heist/heistCast';
 import { SOCIAL_PROVIDERS, startSocialLogin, type SocialProvider } from '../lib/socialLogin';
 import { track } from '../lib/track';
 import { recordKey, recordPlay } from '../lib/myRecords';
+import { endingFromState } from '../lib/roundEnding';
+import { PENDING_RESULT_KEY, readPendingResult } from '../lib/pendingResult';
 import { guestNudge } from '../lib/guestNudge';
 import { challengeOutcome, readChallenge } from '../lib/challengeCtx';
 import type { RankPreview, ScoreSaveResponse } from '../api/types';
-
-const PENDING_KEY = 'typrun_pending_result';
 
 interface GameResult {
   category_seq: number;
@@ -47,15 +48,9 @@ function isGameResult(v: unknown): v is GameResult {
   );
 }
 
-function readPendingResult(): GameResult | null {
-  try {
-    const s = sessionStorage.getItem(PENDING_KEY);
-    if (!s) return null;
-    const parsed = JSON.parse(s);
-    return isGameResult(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+function pendingGameResult(): GameResult | null {
+  const saved = readPendingResult();
+  return isGameResult(saved) ? saved : null;
 }
 
 export default function GameOverPage() {
@@ -65,10 +60,10 @@ export default function GameOverPage() {
   const { user, loading: authLoading } = useAuth();
 
   // location.state 우선, 없으면 sessionStorage 백업 (로그인 라운드트립 후 복귀 케이스).
-  // 마운트 시 한 번만 확정 — 저장 성공 후 PENDING_KEY 가 지워져도 화면이 빈 상태로
+  // 마운트 시 한 번만 확정 — 저장 성공 후 PENDING_RESULT_KEY 가 지워져도 화면이 빈 상태로
   // 뒤집히지 않도록 state 로 고정한다.
   const [result] = useState<GameResult | null>(() =>
-    isGameResult(loc.state) ? loc.state : readPendingResult()
+    isGameResult(loc.state) ? loc.state : pendingGameResult()
   );
 
   // 내 기록(이 브라우저) — 지난 판 대비·내 최고. 가입하지 않아도 보인다. 같은 판은 다시 열어도 한 번만 반영된다.
@@ -100,7 +95,7 @@ export default function GameOverPage() {
   // location.state 로 들어왔으면 sessionStorage 에도 백업 (OAuth 라운드트립 대비)
   useEffect(() => {
     if (isGameResult(loc.state)) {
-      try { sessionStorage.setItem(PENDING_KEY, JSON.stringify(loc.state)); } catch {}
+      try { sessionStorage.setItem(PENDING_RESULT_KEY, JSON.stringify(loc.state)); } catch {}
     }
   }, [loc.state]);
 
@@ -116,7 +111,7 @@ export default function GameOverPage() {
       .saveScore(result)
       .then((res) => {
         setSaveRes(res);
-        try { sessionStorage.removeItem(PENDING_KEY); } catch {}
+        try { sessionStorage.removeItem(PENDING_RESULT_KEY); } catch {}
       })
       .catch((e) => setSaveErr(String(e)))
       .finally(() => setSaving(false));
@@ -151,7 +146,7 @@ export default function GameOverPage() {
   // 결과를 sessionStorage 에 남겨 두면 로그인 라운드트립 후 /game-over 복귀 시 자동 저장된다(위 useEffect).
   const persistResult = () => {
     if (result) {
-      try { sessionStorage.setItem(PENDING_KEY, JSON.stringify(result)); } catch {}
+      try { sessionStorage.setItem(PENDING_RESULT_KEY, JSON.stringify(result)); } catch {}
     }
   };
 
@@ -190,7 +185,9 @@ export default function GameOverPage() {
   const isHeist = SITE_THEME === 'heist';
   // 비회원 로그인 유도 판 — 있으면 넓은 화면에서 결과(왼쪽)·로그인(오른쪽) 두 칸으로 나눈다
   const hasGuestCta = !isPractice && !authLoading && !user;
-  const pose = isNewBest ? 'cheer' : 'caught';
+  // 하트가 다 떨어졌어도 정해진 시간 이상 버틴 판은 GAME OVER 대신 '도망 성공!'(lib/roundEnding)
+  const isEscaped = isHeist && endingFromState(result) === 'escaped';
+  const pose = isNewBest || isEscaped ? 'cheer' : 'caught';
   const poseCast = poseCastOf(readLastCast());
 
   // 한 화면에 다 들어오게(스크롤 없이) 배열한다(2026-11-17 사장): 점수·스탯을 한 묶음으로 줄이고,
@@ -214,9 +211,13 @@ export default function GameOverPage() {
           <motion.h2
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="font-impact text-2xl md:text-3xl tracking-wide text-white/65 mt-2"
+            className={`mt-2 [@media(max-height:700px)]:mt-0 ${
+              isEscaped
+                ? 'text-3xl md:text-4xl font-black text-amber-300 drop-shadow-[0_3px_0_rgba(5,7,11,0.7)]'
+                : 'font-impact text-2xl md:text-3xl tracking-wide text-white/65'
+            }`}
           >
-            GAME OVER
+            {isEscaped ? t('game.endEscaped') : 'GAME OVER'}
           </motion.h2>
 
           <motion.div
@@ -227,7 +228,9 @@ export default function GameOverPage() {
           >
             {result.score.toLocaleString()}
           </motion.div>
-          <div className="text-white/50 text-xs mt-1">SCORE</div>
+          <div className="text-white/60 text-xs mt-1">
+            SCORE{isHeist && <> · <SurvivalLine sec={result.play_time_sec} hasTitle={false} /></>}
+          </div>
           {/* 낮은 화면에서 도전 결과가 있으면 그 한 줄만 보여 준다(스크롤 없는 한 화면) */}
           <RecordDelta summary={record} className={`mt-2 ${challenge ? '[@media(max-height:700px)]:hidden' : ''}`} />
           {challenge && (

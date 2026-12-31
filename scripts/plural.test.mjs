@@ -52,6 +52,11 @@ const ALWAYS_PLURAL = {
   'profile.errBioLength': '정해진 글자 수(200)',
   'classroom.nicknameShape': '정해진 글자 수(12)',
   'daily.shareText': '점수 단위 pts',
+  'game.escapeGoal': '목표 시간은 정해진 값(40·60·100초)',
+  'game.classGoal': '목표 시간은 정해진 값(40·60·100초)',
+  'game.goalReached': '목표 시간은 정해진 값(40·60·100초)',
+  'game.classGoalReached': '목표 시간은 정해진 값(40·60·100초)',
+  'game.endLasted': '하트가 다 떨어지려면 단어 다섯이 끝까지 내려와야 한다(수십 초)',
 };
 
 // 수 바로 뒤, 또는 꾸밈말 하나를 사이에 두고 -s 로 끝나는 낱말(2 plays, 2 recent tests). #3 은 개수가 아니라 순위다

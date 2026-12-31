@@ -25,6 +25,10 @@ const SIREN: readonly Tone[] = [
   { type: 'sawtooth', from: 620, to: 880, at: 0.32, dur: 0.16, gain: 0.045 },
   { type: 'sawtooth', from: 880, to: 620, at: 0.48, dur: 0.18, gain: 0.045 },
 ];
+// 도망 성공: 도 · 미 · 솔 · 높은 도로 올라가는 네 음
+const ESCAPE: readonly Tone[] = [523, 659, 784, 1047].map((hz, i, all) => ({
+  type: 'triangle', from: hz, to: hz, at: i * 0.11, dur: i === all.length - 1 ? 0.5 : 0.16, gain: 0.12,
+}));
 
 function playTones(tones: readonly Tone[]): void {
   if (sound.isMuted()) return;
@@ -65,5 +69,9 @@ export const heistSfx = {
   /** 단어를 놓쳐 경광등이 켜질 때 */
   siren(): void {
     playTones(SIREN);
+  },
+  /** 오래 버텨 도망에 성공했을 때 */
+  escape(): void {
+    playTones(ESCAPE);
   },
 };

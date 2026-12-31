@@ -1,9 +1,10 @@
 // 도둑 런 씬의 그리기 부품 — 가로 반복 띠, 별, 콤보 꼬리, 속도선, 날아드는 전리품, 경광등.
 // 전부 상태 없는 함수다(입력만 보고 그린다). 상태는 heistEngine 이 들고 있다.
 import { paintLoot, type Star } from './heistPainters';
+import type { Picture } from './heistAssets';
 
 type Ctx = CanvasRenderingContext2D;
-type Drawable = HTMLImageElement | HTMLCanvasElement;
+type Drawable = Picture | HTMLCanvasElement;
 
 /** 꼬리 한 점. d = 찍힐 때의 누적 이동(U), y = 그때 점프 높이(U). */
 export interface TrailPt { d: number; y: number }
@@ -41,9 +42,9 @@ export function drawTile(ctx: Ctx, img: Drawable, offsetPx: number, bottomY: num
   for (let x = i * w - offsetPx; x < viewW; x += w, i++) {
     if (mirror && i % 2 !== 0) {
       ctx.save();
-      ctx.translate(x + w, bottomY - hPx);
+      ctx.translate(x + w + 1, bottomY - hPx);
       ctx.scale(-1, 1);
-      ctx.drawImage(img, 0, 0, w + 1, hPx);
+      ctx.drawImage(img, 0, 0, w + 2, hPx); // 뒤집힌 장은 양쪽으로 1px 씩 — 한쪽만 겹치면 반대쪽 이음매에 어두운 실금이 선다
       ctx.restore();
     } else {
       ctx.drawImage(img, x, bottomY - hPx, w + 1, hPx); // +1px 겹쳐 실금 방지
@@ -113,7 +114,7 @@ export function drawSpeedLines(ctx: Ctx, ratio: number, W: number, groundY: numb
 }
 
 /** 전리품 한 조각. r = 반지름 기준 크기(px). 그림이 있으면 그림을, 없으면 임시 도형을 그린다. */
-export function drawLootPiece(ctx: Ctx, images: readonly HTMLImageElement[], kind: number, x: number, y: number, r: number, rot: number): void {
+export function drawLootPiece(ctx: Ctx, images: readonly Picture[], kind: number, x: number, y: number, r: number, rot: number): void {
   if (images.length === 0) {
     paintLoot(ctx, kind, x, y, r, rot);
     return;
@@ -128,7 +129,7 @@ export function drawLootPiece(ctx: Ctx, images: readonly HTMLImageElement[], kin
   ctx.restore();
 }
 
-export function drawFlyingLoot(ctx: Ctx, loot: readonly LootFly[], images: readonly HTMLImageElement[], U: number): void {
+export function drawFlyingLoot(ctx: Ctx, loot: readonly LootFly[], images: readonly Picture[], U: number): void {
   for (const p of loot) {
     if (p.t < 0) continue;
     const t = p.t * p.t; // 뒤로 갈수록 빨라져 자루로 빨려드는 느낌

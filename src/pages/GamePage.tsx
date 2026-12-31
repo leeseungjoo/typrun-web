@@ -10,7 +10,11 @@ import { useAuth } from '../contexts/AuthContext';
 import { useVisualViewportBox } from '../hooks/useKeyboardInset';
 import { useInputHint } from '../hooks/useInputHint';
 import RunnerScene from '../components/game/RunnerScene';
-import HeistScene from '../components/game/heist/HeistScene';
+import HeistScene, { type HeistBurst } from '../components/game/heist/HeistScene';
+import HeistWords, { goneWordOf, type GoneWord } from '../components/game/heist/HeistWords';
+import HeistCombo, { type ComboPop } from '../components/game/heist/HeistCombo';
+import HeistEnding from '../components/game/heist/HeistEnding';
+import { readWordSpot, useFallPath } from '../components/game/heist/useFallPath';
 import HeistDemoScene from '../components/heist/HeistDemoScene';
 import { castForClass, castForLeague, parseCast, rememberCast } from '../components/game/heist/heistCast';
 import HeistHud from '../components/game/heist/HeistHud';
@@ -26,6 +30,9 @@ import { loadClassCtx, randomId, type ClassGameResult } from '../lib/classroomCt
 import { readDailyCtx, type DailyGameResult } from '../lib/dailyCtx';
 import { mulberry32 } from '../lib/rng';
 import { rankedRoundSec } from '../lib/roundLength';
+import { ENDING_SCENE_MS, endingOf, escapeSecOf, type RoundEnding } from '../lib/roundEnding';
+import { MISS_Y, SPREAD_LOOKBACK, X_RANGE, X_RANGE_PHONE, spreadX } from '../lib/wordFall';
+import { comboMark, tierColor, tierLabel } from '../lib/comboStage';
 import type { Word, Category } from '../api/types';
 import {
   ITEM_POOL,
@@ -71,7 +78,8 @@ interface ScorePopup {
   meaning?: string; // 있으면 점수 아래에 잠시 머무름
 }
 
-type Phase = 'loading' | 'ready' | 'playing' | 'over';
+// ending = 도둑 런의 끝나는 장면(잡힘·도망 성공). 잠깐 보여 주고 over 에서 결과 화면으로 간다
+type Phase = 'loading' | 'ready' | 'playing' | 'ending' | 'over';
 
 // 일반 리그 한 판 길이는 lib/roundLength(12월 시즌부터 90초), 오늘의 도전은 서버가 내려준 값(60초)
 // 생초보(초보 리그): 2분 30초. 5분은 너무 길다는 판단으로 절반으로 줄였다(2026-11-27 사장).
@@ -112,7 +120,6 @@ const EASY_SPAWN_MS_MIN = 700;
 // 낙하 속도(%/초) — 판 시작 → 판 끝. 지금 3.08 → 7
 const SPEED_START = 4.4 * FALL_SCALE;
 const SPEED_MAX = 10 * FALL_SCALE;
-const BOTTOM_Y = 105; // 단어가 죽는 위치(%) — 글자가 화면 밖으로 완전히 나간 뒤 미스
 // 단어가 태어나는 위치 — 상단 HUD(dim+blur 바) 바로 아래. HUD 뒤에서 시작하면 글자가 흐려져 안 읽힌다
 const SPAWN_GAP_PX = 16;      // HUD 아랫변과 단어 사이 여백(아이템 '?' 배지가 위로 12px 튀어나옴)
 const SPAWN_Y_FALLBACK = 8;   // HUD 높이를 못 잰 경우의 시작 위치(%)
@@ -122,7 +129,10 @@ const SPAWN_Y_FALLBACK = 8;   // HUD 높이를 못 잰 경우의 시작 위치(%
 const LEGACY_HUD_PX = 65;
 const LEGACY_HUD_NARROW_PX = 81;
 const LEGACY_HUD_WRAP_WIDTH = 400;
-const HEIST_WORD_FRONT_UNTIL = 18; // 이 높이(%)까지는 단어를 표시줄 앞에 그린다 — 표시줄에 가려 안 읽히는 구간
+const PHONE_MAX_WIDTH = 760;    // heist.css 의 폰 구간과 같은 값
+const GONE_SHOW_MS = 500;       // 맞히거나 놓친 단어의 마지막 모습을 치우기까지(heistPlay.css 의 움직임보다 길게)
+const BURST_SHOW_MS = 600;
+const GOAL_CHIP_SEC = 2.6;      // '이만큼 버텼다' 알림이 떠 있는 시간
 const HIT_TOAST_MS = 1500;
 const WORDS_LIMIT = 1000;
 const COMBO_TIMEOUT_MS = 4000;
@@ -142,7 +152,7 @@ function buzz(ms: number) {
 
 // 파편 가루 레이어 — bursts 에만 의존하는 memo 컴포넌트. 게임의 매-프레임 리렌더(setActive)와 분리해
 // 단어 깰 때만 렌더되고, 파편은 CSS 컴포지터 애니로 흘러내림(JS/재조정 비용 0) → 랙 방지.
-const BurstLayer = memo(function BurstLayer({ bursts }: { bursts: { id: number; x: number; y: number; combo: number }[] }) {
+const BurstLayer = memo(function BurstLayer({ bursts, layer }: { bursts: { id: number; x: number; y: number; combo: number }[]; layer: string }) {
   return (
     <>
       {bursts.map((b) => {
@@ -152,7 +162,7 @@ const BurstLayer = memo(function BurstLayer({ bursts }: { bursts: { id: number; 
         return (
           <div
             key={b.id}
-            className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none z-20"
+            className={`absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none ${layer}`}
             style={{ left: `${b.x}%`, top: `${b.y}%` }}
             aria-hidden
           >
@@ -205,6 +215,7 @@ export default function GamePage() {
   // 도둑 런 화면(올리브영 구도). 수업에서 시작한 게임도 같은 화면이다(2026-12-02 — 그 전에는 수업 게임만 칠판 화면이었다).
   // 수업 게임은 캐릭터만 학생으로 바꾸고(castForClass), 표시줄의 로그인·이벤트 칩을 뺀다. 규칙·판정·결과 제출은 그대로.
   const isHeist = SITE_THEME === 'heist';
+  const hitLayer = isHeist ? 'z-[31]' : 'z-20'; // 맞힌 자리의 점수와 파편 — 도둑 런의 떨어지는 단어(z 30)보다 앞
   const speedFillRef = useRef<HTMLDivElement>(null); // 속도 게이지 — HeistScene 이 직접 갱신
   const vvBox = useVisualViewportBox(); // 모바일 키보드 올라온 만큼 게임 화면을 '보이는 영역'으로 고정(낙하 시작점이 화면 밖으로 안 나가게)
   const [eventTitle, setEventTitle] = useState<string | null>(null);
@@ -217,6 +228,7 @@ export default function GamePage() {
   }, []);
   // 게임 중 이탈 — 점수 저장 안 됨 안내 후 이동
   const goWithConfirm = (path: string) => {
+    if (phase === 'ending') return; // 끝나는 장면(1~2초) — 여기서 나가면 방금 친 판의 결과가 사라진다
     if (window.confirm(t('game.quitConfirm'))) nav(path);
   };
 
@@ -242,6 +254,16 @@ export default function GamePage() {
     return ((hudH + SPAWN_GAP_PX) / fieldH) * 100;
   };
 
+  // 새 단어가 앞 단어와 같은 줄기로 떨어지지 않게 — 최근에 나온 가로 자리(최근 것이 앞)
+  const recentXRef = useRef<number[]>([]);
+  /** 난수(0~1)를 새 단어의 가로 자리(%)로. recent = 앞에 나온 단어들의 자리 */
+  const placeX = (roll: number, recent: readonly number[]): number => {
+    if (!isHeist) return X_RANGE.min + roll * X_RANGE.span;
+    // 오늘의 도전은 누구에게나 같은 자리에 떨어져야 하므로 화면 폭을 보지 않는다
+    const isPhoneRange = !dailyCtx && window.innerWidth <= PHONE_MAX_WIDTH;
+    return spreadX(roll, recent, isPhoneRange ? X_RANGE_PHONE : X_RANGE);
+  };
+
   const [words, setWords] = useState<Word[]>([]);
   const [catInfo, setCatInfo] = useState<Category | null>(null);
   const [isPractice, setIsPractice] = useState(false);
@@ -250,6 +272,8 @@ export default function GamePage() {
   // 퍼널 측정용 판 종류 — 시작(play_game)과 끝(round_end)이 같은 이름을 쓴다
   const playKind = classCtx ? 'class' : dailyCtx ? 'daily' : isPractice ? 'practice' : isSuperBeginner ? 'beginner' : 'ranking';
   const [phase, setPhase] = useState<Phase>('loading');
+  // 단어가 내려오는 길(도둑 런) — 규칙 높이를 표시줄 아래 ~ 입력 판 윗변 사이로 눌러 그린다(lib/wordFall)
+  const { pathRef: fallPathRef, slot: groundSlot } = useFallPath(punchRef, spawnTopPct, isHeist && phase !== 'loading' && phase !== 'ready');
   const [readyCountdown, setReadyCountdown] = useState<number | null>(null); // 랭킹전 자동 시작 카운트
   const [active, setActive] = useState<ActiveWord[]>([]);
   const [score, setScore] = useState(0);
@@ -263,10 +287,13 @@ export default function GamePage() {
   const [inputWarn, setInputWarn] = useState(false); // 비정상 입력(음성/붙여넣기/매크로) 차단 안내
   const [err, setErr] = useState<string | null>(null);
   const [lastHit, setLastHit] = useState<{ id: number; word: Word } | null>(null);
-  const [comboFx, setComboFx] = useState<{ id: number; combo: number } | null>(null);
+  const [comboFx, setComboFx] = useState<ComboPop | null>(null);
   const [popups, setPopups] = useState<ScorePopup[]>([]);
   // 타격감 파편 버스트 — 단어 깬 자리(x,y%)에서 사방으로 터짐. ~0.6s 후 자동 제거.
   const [bursts, setBursts] = useState<{ id: number; x: number; y: number; combo: number }[]>([]);
+  // 도둑 런 — 맞히거나 놓친 단어의 마지막 모습, 놓친 단어가 내려앉은 자리(먼지가 인다)
+  const [gone, setGone] = useState<GoneWord[]>([]);
+  const [landings, setLandings] = useState<HeistBurst[]>([]);
   const [muted, setMuted] = useState(sound.isMuted());
   const [inventory, setInventory] = useState<(InventoryItem | null)[]>(() =>
     Array<InventoryItem | null>(MAX_INVENTORY).fill(null),
@@ -296,6 +323,13 @@ export default function GamePage() {
   // 일반 리그 길이는 이 화면에 들어온 순간 한 번만 정한다(판 도중에 바뀌면 낙하 속도가 튄다).
   const [rankedSec] = useState(() => rankedRoundSec());
   const gameDuration = dailyCtx ? dailyCtx.durationSec : isSuperBeginner ? SUPER_GAME_DURATION : rankedSec;
+  // 판이 끝난 모양 — 하트가 다 떨어져도 정해진 시간 이상 버텼으면 도망 성공(lib/roundEnding).
+  // 마지막 하트가 떨어진 그 화면에서 바로 정한다(phase 는 한 박자 뒤에 바뀐다) — 성공한 판에 경광등이 울리지 않게
+  const goalSec = escapeSecOf(gameDuration);
+  const survivedSec = Math.round(Math.min(gameDuration + bonusTime, elapsed));
+  const isRoundOver = phase === 'ending' || phase === 'over' || (phase === 'playing' && hp === 0);
+  const ending: RoundEnding | null = isHeist && isRoundOver ? endingOf(survivedSec, gameDuration) : null;
+  const endRound = () => setPhase(isHeist ? 'ending' : 'over');
   // 오늘의 도전 난수 — 판이 시작될 때(게임 루프) 시드로 새로 만든다. 일반 게임은 null(Math.random).
   const dailyRngRef = useRef<{ word: () => number; spawn: () => number; fx: () => number } | null>(null);
 
@@ -320,13 +354,13 @@ export default function GamePage() {
   useEffect(() => { shieldsRef.current = shields; }, [shields]);
   useEffect(() => { bonusTimeRef.current = bonusTime; }, [bonusTime]);
 
-  // 콤보 이펙트 자동 사라짐 (등장 후 1초 뒤 페이드 시작)
+  // 콤보 이펙트 자동 사라짐 (등장 후 1초 뒤 페이드 시작 — 도둑 런은 CSS 가 그 전에 사라지게 하고 여기서 치운다)
   useEffect(() => {
     if (!comboFx) return;
     const id = comboFx.id;
     const t = setTimeout(() => {
       setComboFx((cur) => (cur?.id === id ? null : cur));
-    }, 1000);
+    }, isHeist ? 1250 : 1000);
     return () => clearTimeout(t);
   }, [comboFx?.id]);
 
@@ -445,6 +479,7 @@ export default function GamePage() {
     let emptyAcc = 0;        // 화면에 단어가 하나도 없는 채로 흐른 시간(ms)
     let tAcc = 0;
     let effectsTickAcc = 0;
+    recentXRef.current = [];
 
     // 오늘의 도전: 시드로 만든 난수열을 쓴다 → 같은 날 같은 리그면 누구에게나 n번째 단어·위치·아이템이 같다
     dailyRngRef.current = dailyCtx
@@ -461,8 +496,10 @@ export default function GamePage() {
       const w = pickWord(tAcc, seeded?.word);
       // 난수는 단어마다 항상 같은 개수(셋)를 뽑는다 — 아이템이 붙든 말든 다음 단어의 값이 밀리지 않게
       const itemRoll = rand();
-      const x = 10 + rand() * 80;
+      const xRoll = rand();
       const itemDef = randomItemDef(rand);
+      const x = placeX(xRoll, recentXRef.current);
+      recentXRef.current = [x, ...recentXRef.current].slice(0, SPREAD_LOOKBACK);
       setActive((prev) => [
         ...prev,
         {
@@ -502,17 +539,19 @@ export default function GamePage() {
       setElapsed(tAcc);
 
       setActive((prev) => {
-        let bottomHits = 0;
+        const missed: ActiveWord[] = [];
         const next: ActiveWord[] = [];
         for (const a of prev) {
           const ny = a.y + a.speed * speedMul * dt;
-          if (ny >= BOTTOM_Y) {
-            bottomHits++;
+          if (ny >= MISS_Y) {
+            missed.push(a);
           } else {
             next.push({ ...a, y: ny });
           }
         }
+        const bottomHits = missed.length;
         if (bottomHits > 0) {
+          markMissed(missed);
           // 방어막 우선 소진
           const shieldsLeft = shieldsRef.current;
           const absorbed = Math.min(shieldsLeft, bottomHits);
@@ -561,7 +600,7 @@ export default function GamePage() {
       }
 
       if (tAcc >= effectiveDuration) {
-        setPhase('over');
+        endRound();
         return;
       }
       raf = requestAnimationFrame(tick);
@@ -572,19 +611,31 @@ export default function GamePage() {
 
   // HP 0 → 종료
   useEffect(() => {
-    if (phase === 'playing' && hp === 0) setPhase('over');
+    if (phase === 'playing' && hp === 0) endRound();
   }, [hp, phase]);
+
+  // 끝나는 장면을 잠깐 보여 주고 결과 화면으로
+  useEffect(() => {
+    if (phase !== 'ending' || !ending) return;
+    const id = setTimeout(() => setPhase('over'), ENDING_SCENE_MS[ending]);
+    return () => clearTimeout(id);
+  }, [phase, ending]);
+
+  // 판이 끝나는 순간 한 번 — 소리(도망 성공의 소리는 씬이 낸다)와 퍼널 기록.
+  // 끝까지 친 판: 이름이 play_ 로 시작하면 관리자 대시보드가 '플레이 시도'로 또 세므로 round_end 로 둔다
+  useEffect(() => {
+    if (!isRoundOver) return;
+    if (ending !== 'escaped') sound.play('over');
+    track('round_end', metaLine({ k: playKind, ui: i18n.language, lg: categorySeq, r: hp <= 0 ? 'hp' : 'time', t: survivedSec }));
+  }, [isRoundOver]);
 
   // 게임 오버 시 결과 화면으로
   useEffect(() => {
     if (phase !== 'over') return;
-    sound.play('over');
     const playTime = Math.min(gameDuration + bonusTime, elapsed);
     const total = correct + miss;
     const accuracy = total === 0 ? 0 : correct / total;
     const wpm = playTime > 0 ? Math.round((correct / playTime) * 60) : 0;
-    // 퍼널 측정: 끝까지 친 판. 이름이 play_ 로 시작하면 관리자 대시보드가 '플레이 시도'로 또 세므로 round_end 로 둔다
-    track('round_end', metaLine({ k: playKind, ui: i18n.language, lg: categorySeq, r: hp <= 0 ? 'hp' : 'time', t: Math.round(playTime) }));
 
     // 오늘의 도전 — 월간 랭킹 저장(score_save)을 거치지 않고 그날 순위표로. client_hash = 이 판 1회 제출 키.
     if (dailyCtx) {
@@ -619,6 +670,7 @@ export default function GamePage() {
         accuracy: Number(accuracy.toFixed(4)),
         wpm,
         play_time_sec: Math.round(playTime),
+        round_sec: gameDuration,
       };
       nav(`/class/${classCtx.code}/result`, { replace: true, state: { result } });
       return;
@@ -657,11 +709,15 @@ export default function GamePage() {
   // 플레이 중 브라우저 '뒤로가기' 가드 — 화면 안 '그만두기'와 동일하게 확인 후 이탈.
   // (HashRouter→BrowserRouter 컷오버로 백버튼이 실제 history를 pop → 확인 없이 튕기고
   //  진행 점수가 날아가던 문제 방지. sentinel 항목을 쌓아 첫 뒤로가기를 이 화면에서 가로챈다.)
+  // 끝나는 장면에서는 묻지 않고 막기만 한다 — 그때 나가면 방금 친 판의 결과가 사라진다.
+  const isGuarded = phase === 'playing' || phase === 'ending';
+  const isEndingRef = useRef(false);
+  isEndingRef.current = phase === 'ending';
   useEffect(() => {
-    if (phase !== 'playing') return;
+    if (!isGuarded) return;
     window.history.pushState({ gameGuard: true }, '');
     const onPop = () => {
-      if (window.confirm(t('game.quitConfirm'))) {
+      if (!isEndingRef.current && window.confirm(t('game.quitConfirm'))) {
         nav(exitPath);
       } else {
         window.history.pushState({ gameGuard: true }, ''); // 취소 → 가드 복원
@@ -669,7 +725,7 @@ export default function GamePage() {
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [phase, t, nav, exitPath]);
+  }, [isGuarded, t, nav, exitPath]);
 
   // 비정상 입력 차단 시 잠깐 안내 플래시
   const flashInputWarn = () => {
@@ -678,9 +734,41 @@ export default function GamePage() {
     warnTimerRef.current = window.setTimeout(() => setInputWarn(false), 1200);
   };
 
+  // 단어가 지금 화면에 그려진 자리 — 도둑 런은 규칙 높이와 그리는 자리가 달라 화면에서 직접 잰다
+  const spotOf = (a: ActiveWord) =>
+    (isHeist ? readWordSpot(punchRef.current, a.id) : null) ?? { x: a.x, y: a.y, top: a.y };
+
+  /** 화면을 떠나는 단어의 마지막 모습을 그 자리에 잠깐 남긴다(도둑 런 — 다른 테마는 framer 의 exit 가 한다) */
+  const leaveTrace = (targets: readonly ActiveWord[], how: GoneWord['how']) => {
+    if (!isHeist) return;
+    const path = fallPathRef.current;
+    const ids = new Set(targets.map((a) => a.id));
+    setGone((prev) => [...prev.filter((g) => !ids.has(g.id)), ...targets.map((a) => goneWordOf(a, how, path))]);
+    setTimeout(() => setGone((prev) => prev.filter((g) => !ids.has(g.id))), GONE_SHOW_MS);
+  };
+
+  /** 놓친 단어 — 내려앉은 자리에 붉게 남기고 먼지를 낸다. 어느 단어 때문에 하트가 깎였는지 보이게 */
+  const markMissed = (missed: readonly ActiveWord[]) => {
+    if (!isHeist) return;
+    setLandings(missed.map((a) => ({ id: newId(), x: spotOf(a).x, y: fallPathRef.current.floor })));
+    leaveTrace(missed.map((a) => ({ ...a, y: MISS_Y })), 'missed');
+  };
+
+  /** 맞힌(터뜨린) 단어들의 한가운데에서 파편이 튄다 */
+  const burstAt = (targets: readonly ActiveWord[], atCombo: number) => {
+    const fresh = targets.map((a) => {
+      const { x, y } = spotOf(a);
+      return { id: newId(), x, y, combo: atCombo };
+    });
+    const ids = new Set(fresh.map((b) => b.id));
+    setBursts((prev) => [...prev, ...fresh]);
+    setTimeout(() => setBursts((prev) => prev.filter((b) => !ids.has(b.id))), BURST_SHOW_MS);
+  };
+
   // Enter(또는 생초보 모드 스페이스) 시 매칭 검사 + 항상 클리어
   // override: onChange에서 공백 감지로 넘길 때 입력값 직접 전달 (IME 조합 race 회피)
   const onSubmitInput = (override?: string) => {
+    if (phase !== 'playing') return; // 끝나는 장면 동안은 치지 못한다
     const t = (override ?? input).trim().toLowerCase();
     setInput('');
     if (!t) return;
@@ -697,6 +785,9 @@ export default function GamePage() {
     const boosterOn = effectsRef.current.some((e) => e.effect === 'booster');
     const boosterMul = boosterOn ? BOOSTER_MULTIPLIER : 1;
     const gain = clearScore(hit.word.word.length, nextCombo, boosterMul);
+    const isMark = comboMark(comboRef.current, nextCombo) !== null; // 5·10·15 … 를 지나는 순간
+    const spot = spotOf(hit);
+    leaveTrace([hit], 'hit');
 
     setActive((prev) => prev.filter((a) => a.id !== hit.id));
     setCombo(nextCombo);
@@ -706,24 +797,22 @@ export default function GamePage() {
     lastHitAtRef.current = performance.now();
     const id = Date.now();
     setLastHit({ id, word: hit.word });
-    setComboFx({ id, combo: nextCombo });
+    setComboFx({ id, combo: nextCombo, isMark });
 
     // 터진 자리에 점수 popup (뜻이 있으면 함께 잠시 표시)
     const popupId = newId();
     const meaning = hit.word.meaning?.trim() || undefined;
-    setPopups((prev) => [...prev, { id: popupId, x: hit.x, y: hit.y, value: gain, meaning }]);
+    setPopups((prev) => [...prev, { id: popupId, x: hit.x, y: spot.top, value: gain, meaning }]);
     setTimeout(() => {
       setPopups((prev) => prev.filter((p) => p.id !== popupId));
     }, meaning ? 1800 : 1000);
 
     // 타격감 — 깬 자리에 파편 버스트(콤보 높으면 금빛). 0.6s 후 정리.
-    const burstId = newId();
-    setBursts((prev) => [...prev, { id: burstId, x: hit.x, y: hit.y, combo: nextCombo }]);
-    setTimeout(() => setBursts((prev) => prev.filter((b) => b.id !== burstId)), 600);
+    burstAt([hit], nextCombo);
 
-    // 사운드: 매 정답 hit, 콤보 마일스톤(5/10/20)에는 combo도 추가
+    // 사운드: 매 정답 hit, 콤보 마일스톤(5마다)에는 combo도 추가
     sound.play('hit');
-    if (nextCombo === 5 || nextCombo === 10 || nextCombo === 20) {
+    if (isMark) {
       sound.play('combo');
       buzz(45); // 콤보 마일스톤 진동(폰)
       screenPunch(); // 콤보 달성 시 화면 펀치(살짝 줌) — 타격감 절정
@@ -750,6 +839,7 @@ export default function GamePage() {
 
   // 아이템 사용 — 인벤토리 슬롯 인덱스로 발동
   const useItemAt = (idx: number) => {
+    if (phase !== 'playing') return;
     const item = inventoryRef.current[idx];
     if (!item) return;
     // 사용한 슬롯만 비움 — 나머지 슬롯은 당겨오지 않고 위치 고정.
@@ -793,9 +883,11 @@ export default function GamePage() {
         const newPopups: ScorePopup[] = cleared.map((a, i) => ({
           id: baseTs + i,
           x: a.x,
-          y: a.y,
+          y: spotOf(a).top,
           value: BOMB_SCORE_PER_WORD,
         }));
+        burstAt(cleared, comboRef.current);
+        leaveTrace(cleared, 'hit');
         setActive([]);
         setScore((s) => s + bonus);
         setCorrect((c) => c + cleared.length);
@@ -826,11 +918,14 @@ export default function GamePage() {
         }
         let target = list[0];
         for (const a of list) if (a.y > target.y) target = a;
+        const top = spotOf(target).top;
+        burstAt([target], comboRef.current);
+        leaveTrace([target], 'hit');
         setActive((prev) => prev.filter((a) => a.id !== target.id));
         setScore((s) => s + SNIPE_BONUS);
         setCorrect((c) => c + 1);
         const pid = newId();
-        setPopups((prev) => [...prev, { id: pid, x: target.x, y: target.y, value: SNIPE_BONUS }]);
+        setPopups((prev) => [...prev, { id: pid, x: target.x, y: top, value: SNIPE_BONUS }]);
         setTimeout(() => setPopups((prev) => prev.filter((p) => p.id !== pid)), 1000);
         sound.play('hit');
         break;
@@ -840,6 +935,7 @@ export default function GamePage() {
         setCombo(next);
         setMaxCombo((m) => Math.max(m, next));
         lastHitAtRef.current = performance.now();
+        if (isHeist) setComboFx({ id: Date.now(), combo: next, isMark: true });
         sound.play('combo');
         break;
       }
@@ -866,12 +962,16 @@ export default function GamePage() {
         const fresh: ActiveWord[] = [];
         const spawnY = spawnTopPct();
         const fxRand = dailyRngRef.current?.fx ?? Math.random;
+        // 이 단어들의 자리는 recentXRef 에 적지 않는다 — 적으면 아이템을 언제 썼느냐에 따라 오늘의 도전의 단어 자리가 달라진다
+        let nearXs: readonly number[] = recentXRef.current;
         for (let i = 0; i < WORD_BURST_COUNT; i++) {
           const w = pickWord(tNow, fxRand);
+          const x = placeX(fxRand(), nearXs);
+          nearXs = [x, ...nearXs];
           fresh.push({
             id: newId(),
             word: w,
-            x: 10 + fxRand() * 80,
+            x,
             y: spawnY,
             speed,
           });
@@ -887,18 +987,6 @@ export default function GamePage() {
         break;
     }
   };
-
-  // 콤보 티어 → 색상 / 라벨
-  const tierColor = (c: number) =>
-    c >= 20 ? 'text-red-400' :
-    c >= 10 ? 'text-orange-300' :
-    c >= 5  ? 'text-yellow-300' :
-              'text-white';
-  const tierLabel = (c: number) =>
-    c >= 20 ? 'INSANE!' :
-    c >= 10 ? 'ON FIRE!' :
-    c >= 5  ? 'COMBO!' :
-              '';
 
   if (err) {
     return (
@@ -924,7 +1012,7 @@ export default function GamePage() {
             안내는 박스 없이 글자만 위쪽 하늘에 둔다(2026-11-17 사장: 박스는 필요 없다, 심플하게) — 가운데의 달리는 도둑을 가리지 않는다 */}
         {isHeist && (
           <div className="fixed inset-0 -z-[5]" aria-hidden>
-            <HeistDemoScene mood="ready" cast={cast} />
+            <HeistDemoScene mood="ready" cast={cast} groundLine={groundSlot.ground} />
           </div>
         )}
         {dailyCtx && (
@@ -965,6 +1053,12 @@ export default function GamePage() {
           </span>
           <span className={isHeist ? 'text-sm font-semibold text-white/85 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]' : 'text-sm text-white/60'}>{t('game.autoStartCountdown')}</span>
         </div>
+        {/* 이 판의 목표 — 출발을 기다리는 동안 읽는다 */}
+        {isHeist && (
+          <p className="text-base font-extrabold text-amber-200 text-center [word-break:keep-all] drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+            {t(classCtx ? 'game.classGoal' : 'game.escapeGoal', { sec: goalSec })}
+          </p>
+        )}
         <button className={`btn-ghost text-sm${isHeist ? ' bg-[rgba(11,16,38,0.6)]' : ''}`} onClick={() => nav(exitPath)}>
           {exitLabel}
         </button>
@@ -979,6 +1073,8 @@ export default function GamePage() {
   const announcedStage =
     phase === 'playing' && currentStage && elapsed - currentStage.startSec < STAGE_ANNOUNCE_SEC ? currentStage : null;
   const comboMul = combo > 0 ? combo * tierFactor(combo) : 0;
+  // 목표 시간을 막 넘긴 순간 — 이제부터는 하트가 다 떨어져도 성공이다
+  const isGoalChipOn = isHeist && elapsed >= goalSec && elapsed < goalSec + GOAL_CHIP_SEC;
 
   // 입력칸 — 두 레이아웃(기존·도둑 런)이 같은 요소를 쓴다. 보안 핸들러(음성·붙여넣기·매크로 차단)는 한 곳에만 둔다
   const inputEl = (
@@ -1176,7 +1272,20 @@ export default function GamePage() {
       <div className="absolute inset-0">
         {/* 러너 씬 — 판정 무관 그림 레이어(캔버스). 정답/미스/HP 를 읽기만 함. 스킨은 회원 보상 */}
         {isHeist ? (
-          <HeistScene hp={hp} maxHp={MAX_HP} correct={correct} miss={miss} combo={combo} bursts={bursts} speedFillRef={speedFillRef} hasSound cast={cast} />
+          <HeistScene
+            hp={hp}
+            maxHp={MAX_HP}
+            correct={correct}
+            miss={miss}
+            combo={combo}
+            bursts={bursts}
+            landings={landings}
+            ending={ending}
+            groundLine={groundSlot.ground}
+            speedFillRef={speedFillRef}
+            hasSound
+            cast={cast}
+          />
         ) : (
           <RunnerScene
             hp={hp}
@@ -1187,13 +1296,14 @@ export default function GamePage() {
             theme={classCtx ? 'classroom' : 'default'}
           />
         )}
-        {/* 활성 효과 배너 (상단 중앙) */}
-        {effects.length > 0 && (
+        {/* 활성 효과 배너 (상단 중앙) + 목표 시간을 넘긴 순간의 알림 */}
+        {!isRoundOver && (effects.length > 0 || isGoalChipOn) && (
           <div
-            className="absolute top-16 left-1/2 -translate-x-1/2 flex gap-2 z-40 pointer-events-none"
-            // 도둑 런 표시줄은 2줄이라 그 아래로 내린다
+            className={`absolute top-16 left-1/2 -translate-x-1/2 flex gap-2 pointer-events-none ${isHeist ? 'z-20' : 'z-40'}`}
+            // 도둑 런 표시줄은 2줄이라 그 아래로 내린다. 배너 뒤의 단어를 못 읽지 않게 단어(z-30)보다 뒤에 둔다
             style={isHeist ? { top: 'calc(var(--u) * 196)' } : undefined}
           >
+            {isGoalChipOn && <p className="hp-goal" role="status">{t(classCtx ? 'game.classGoalReached' : 'game.goalReached', { sec: goalSec })}</p>}
             {effects.map((e) => {
               const remain = Math.max(0, (e.endsAt - performance.now()) / 1000);
               const def = ITEM_POOL.find((i) => i.effect === e.effect)!;
@@ -1224,6 +1334,18 @@ export default function GamePage() {
         {/* 단계 안내 — 단어 목록보다 먼저 그려 단어가 배너 위로 지나간다 */}
         <StageAnnounce stage={announcedStage} stageIndex={stageIndex} stageCount={stages?.length ?? 0} isHeist={isHeist} />
 
+        {isHeist ? (
+          <>
+            <HeistCombo pop={comboFx} slot={groundSlot} />
+            <HeistWords
+              words={active}
+              gone={gone}
+              path={fallPathRef.current}
+              isBlurred={effects.some((e) => e.effect === 'blur')}
+              isOver={isRoundOver}
+            />
+          </>
+        ) : (
         <AnimatePresence>
           {olderOnTop(active).map((a) => (
             <motion.div
@@ -1232,7 +1354,7 @@ export default function GamePage() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.5, y: -20 }}
               transition={{ duration: 0.15 }}
-              className={`absolute ${WORD_BOX_FIT} select-none pointer-events-none transition-[filter] duration-200${isHeist && a.y < HEIST_WORD_FRONT_UNTIL ? ' z-30' : ''}`}
+              className={`absolute ${WORD_BOX_FIT} select-none pointer-events-none transition-[filter] duration-200`}
               style={{
                 ...fieldAnchor(a.x),
                 top: `${a.y}%`,
@@ -1257,12 +1379,12 @@ export default function GamePage() {
                     : 'bg-white/10 border-white/20'
                 }`}
               >
-                {/* 낙하 글자 크기는 모든 테마 공통 30px. 2026-11-17 도둑 런만 70%(21px)로 줄였다가 운영 화면에서 너무 작아 같은 날 되돌림 */}
                 <div className={`text-3xl font-bold ${WORD_TEXT_FIT}`}>{a.word.word}</div>
               </div>
             </motion.div>
           ))}
         </AnimatePresence>
+        )}
 
         {/* 점수 popup (글자 터진 자리에서 솟구침 · 뜻 있으면 아래에 잠시 머무름) */}
         {popups.map((p) => {
@@ -1281,7 +1403,7 @@ export default function GamePage() {
                 times: hasMeaning ? [0, 0.1, 0.78, 1] : [0, 0.15, 0.7, 1],
                 ease: 'easeOut',
               }}
-              className={`absolute ${POPUP_BOX_FIT} pointer-events-none z-20 flex flex-col items-center`}
+              className={`absolute ${POPUP_BOX_FIT} pointer-events-none ${hitLayer} flex flex-col items-center`}
               style={{ ...fieldAnchor(p.x), top: `${p.y}%` }}
             >
               <span className="font-impact text-3xl text-yellow-300 drop-shadow-[0_0_8px_rgba(255,200,0,0.7)]">
@@ -1297,18 +1419,17 @@ export default function GamePage() {
         })}
 
         {/* 타격감 — 깬 자리 파편 가루(흩어져 아래로 흘러내림). memo+CSS 라 매 프레임 비용 없음. */}
-        <BurstLayer bursts={bursts} />
+        <BurstLayer bursts={bursts} layer={hitLayer} />
 
-        {/* 콤보 빠방 이펙트 */}
+        {/* 콤보 빠방 이펙트 — 도둑 런은 위의 HeistCombo(발밑 숫자)가 대신한다 */}
         <AnimatePresence>
-          {comboFx && (
+          {!isHeist && comboFx && (
             <motion.div
               key={comboFx.id}
               initial={{ opacity: 1 }}
               exit={{ opacity: 0, scale: 1.1 }}
               transition={{ duration: 0.5, ease: 'easeOut' }}
-              // 도둑 런은 캐릭터가 화면 정중앙이라 콤보 글자를 위로 올려 가리지 않게 한다
-              className={`absolute inset-0 flex justify-center pointer-events-none z-30 ${isHeist ? 'items-start pt-[20vh]' : 'items-center'}`}
+              className="absolute inset-0 flex justify-center items-center pointer-events-none z-30"
             >
               {/* 빛 폭발 (radial flash) */}
               <motion.div
@@ -1349,6 +1470,9 @@ export default function GamePage() {
         </AnimatePresence>
       </div>
 
+      {/* 판이 끝난 순간의 제목 */}
+      {ending && <HeistEnding ending={ending} survivedSec={survivedSec} goalSec={goalSec} isClass={!!classCtx} />}
+
       {/* 콤보 글로우 — 콤보 높을수록 화면 가장자리 발광(15+면 금빛). opacity 트랜지션이라 가벼움. */}
       <div
         className="absolute inset-0 pointer-events-none z-10"
@@ -1363,7 +1487,7 @@ export default function GamePage() {
         aria-hidden
       />
       {/* 위기 비네트 — HP 낮으면 빨강 가장자리 심박(reduced-motion 시 정적) */}
-      {hp <= 2 && hp > 0 && <div className="absolute inset-0 pointer-events-none z-10 crisis-vignette" aria-hidden />}
+      {hp <= 2 && hp > 0 && !isRoundOver && <div className="absolute inset-0 pointer-events-none z-10 crisis-vignette" aria-hidden />}
 
       {/* 하단 컨트롤 — 화면 하단 오버레이 (단어는 이 뒤로 떨어져 화면 밖에서 미스) */}
       {isHeist ? (
@@ -1373,6 +1497,7 @@ export default function GamePage() {
           hit={lastHit ? { id: lastHit.id, word: lastHit.word.word, meaning: lastHit.word.meaning?.trim() || undefined } : null}
           idleLabel={catInfo?.name ?? ''}
           pickedItem={lastItem}
+          feetGapPx={groundSlot.gapPx}
           warnText={inputWarn ? t('game.inputWarn') : null}
           onEnter={() => onSubmitInput()}
         >

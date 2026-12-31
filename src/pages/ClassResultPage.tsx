@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { useTranslation } from 'react-i18next';
 import { classroomApi, type ClassBoardRow, type ClassScoreResult } from '../api/classroom';
 import { FINAL_SUBMIT_CODES, normalizeClassCode } from '../lib/classRules';
+import SurvivalLine from '../components/result/SurvivalLine';
 import { loadClassCtx, markSubmitted, studentToken, wasSubmitted, type ClassGameResult } from '../lib/classroomCtx';
 import '../components/heist/heistMenu.css';
 
@@ -90,6 +91,7 @@ export default function ClassResultPage() {
 
       <div className="hm-panel p-6 mt-5 text-center">
         <p className="hm-ink-shadow text-5xl font-extrabold tabular-nums">{result.score.toLocaleString()}</p>
+        <p className="text-sm text-white/75 mt-2"><SurvivalLine sec={result.play_time_sec} roundSec={result.round_sec} isClass /></p>
         <div className="grid grid-cols-3 gap-2 mt-5 text-sm">
           <Stat label={t('classroom.statCorrect')} value={String(result.correct_count)} />
           <Stat label={t('classroom.statAccuracy')} value={`${Math.round(result.accuracy * 100)}%`} />

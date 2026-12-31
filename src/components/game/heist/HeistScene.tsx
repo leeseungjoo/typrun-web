@@ -10,6 +10,8 @@ import { memo, useEffect, useRef, useState, type RefObject } from 'react';
 import { createHeistEngine, type HeistEngine } from './heistEngine';
 import { loadHeistAssets, peekHeistAssets, type HeistCast } from './heistAssets';
 import { heistSfx } from '../../../lib/heistSfx';
+import type { RoundEnding } from '../../../lib/roundEnding';
+import { HEIST_LAYOUT } from './heistConfig';
 
 /** 정답이 터진 자리. x·y 는 씬 영역 대비 % 좌표, id 는 증가하는 고유값. */
 export interface HeistBurst {
@@ -25,6 +27,12 @@ interface HeistSceneProps {
   miss: number;    // 누적 미스 수 — 늘면 넘어짐 + 속도 리셋
   combo?: number;  // 현재 콤보 — 3 이상이면 점선 꼬리(기본 0)
   bursts?: readonly HeistBurst[]; // 새 항목이 생기면 그 자리에서 전리품이 날아든다(기본 없음)
+  /** 놓친 단어가 내려앉은 자리 — 새 항목이 생기면 그 자리에 먼지가 인다(기본 없음) */
+  landings?: readonly HeistBurst[];
+  /** 판이 끝난 모양 — 있으면 끝나는 장면을 보여 준다(기본 없음) */
+  ending?: RoundEnding | null;
+  /** 발이 닿는 선(화면 세로 비율). 게임 화면은 콤보 자리를 남기려고 조금 위다(useFallPath 가 잰다) */
+  groundLine?: number;
   /** 속도 게이지 채움 요소. 씬이 매 프레임 scaleX 로 직접 갱신한다(리렌더 없음). */
   speedFillRef?: RefObject<HTMLElement>;
   /** 점프·경광등 소리를 낼지(기본 false). 게임 화면만 켠다 — 메인의 데모 씬은 조용해야 한다. */
@@ -35,12 +43,13 @@ interface HeistSceneProps {
 
 const MAX_DPR = 1.5; // 풀스크린 캔버스라 고해상도 화면에서도 픽셀 수를 제한
 
-export default memo(function HeistScene({ hp, maxHp, correct, miss, combo = 0, bursts, speedFillRef, hasSound = false, cast = 'thief' }: HeistSceneProps) {
+export default memo(function HeistScene({ hp, maxHp, correct, miss, combo = 0, bursts, landings, ending = null, groundLine = HEIST_LAYOUT.groundLine, speedFillRef, hasSound = false, cast = 'thief' }: HeistSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<HeistEngine | null>(null);
   const prevCorrectRef = useRef(correct);
   const prevMissRef = useRef(miss);
   const lastBurstIdRef = useRef(0);
+  const lastLandingIdRef = useRef(0);
   // 그림을 다 받기 전에는 아무것도 그리지 않는다 — 받기 전 한순간 임시 도형("그림 자리" 표시·코드로 그린 건물)이
   // 보이던 것을 막는다(2026-11-17 사장: 메인에 처음 들어가면 그게 떠 있다). 다 받으면 부드럽게 나타난다.
   // 이미 받아 둔 그림이면(메인·카운트 화면에서 넘어온 경우) 처음부터 보인다 — 화면이 바뀔 때마다 비었다 나타나지 않게.
@@ -53,7 +62,7 @@ export default memo(function HeistScene({ hp, maxHp, correct, miss, combo = 0, b
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const engine = createHeistEngine(ctx, { reduced });
+    const engine = createHeistEngine(ctx, { reduced, groundLine });
     engineRef.current = engine;
 
     const fit = () => {
@@ -90,7 +99,13 @@ export default memo(function HeistScene({ hp, maxHp, correct, miss, combo = 0, b
       engineRef.current = null;
       isLoadedRef.current = false;
     };
+    // groundLine 이 바뀐다고 엔진을 새로 만들지 않는다 — 아래 effect 가 옮긴다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [speedFillRef]);
+
+  useEffect(() => {
+    engineRef.current?.setGroundLine(groundLine);
+  }, [groundLine]);
 
   // 그림 받기 — 배경은 한 번, 캐릭터 쌍은 cast 가 바뀔 때마다(엔진 생성 effect 다음에 선언해야 engineRef 가 준비돼 있다)
   useEffect(() => {
@@ -140,9 +155,24 @@ export default memo(function HeistScene({ hp, maxHp, correct, miss, combo = 0, b
     prevMissRef.current = miss;
     if (lost <= 0) return;
     engineRef.current?.onMiss();
-    if (hasSound) heistSfx.siren();
+    if (hasSound && ending !== 'escaped') heistSfx.siren(); // 마지막 하트가 떨어졌어도 성공한 판이면 경광등 소리를 내지 않는다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [miss]);
+
+  // 끝나는 장면 — 정답·미스 다음에 선언해야 마지막 미스의 넘어짐 위에 얹힌다
+  useEffect(() => {
+    engineRef.current?.setEnding(ending);
+    if (hasSound && ending === 'escaped') heistSfx.escape();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ending]);
+
+  useEffect(() => {
+    for (const l of landings ?? []) {
+      if (l.id <= lastLandingIdRef.current) continue;
+      lastLandingIdRef.current = l.id;
+      engineRef.current?.onLanding(l.x, l.y);
+    }
+  }, [landings]);
 
   useEffect(() => {
     if (!bursts) return;

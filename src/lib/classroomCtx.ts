@@ -23,6 +23,7 @@ export interface ClassGameResult {
   accuracy: number; // 0~1
   wpm: number;
   play_time_sec: number;
+  round_sec?: number; // 이 판의 길이(초) — 결과 화면의 '성공' 표시에만 쓰고 서버로는 보내지 않는다
 }
 
 const CTX_KEY = 'typrun_class_ctx';

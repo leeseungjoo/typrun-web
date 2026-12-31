@@ -4,7 +4,7 @@
 // 모든 비율은 "화면 세로 높이 = 1" 기준이라 창 크기가 바뀌어도 구도가 유지된다.
 
 export const HEIST_LAYOUT = {
-  groundLine: 0.775,   // 발이 닿는 선(위에서). 원본 바닥 쿼드 윗변 0.75 + 풀 가장자리
+  groundLine: 0.775,   // 발이 닿는 선(위에서). 원본 바닥 쿼드 윗변 0.75 + 풀 가장자리. 게임 화면은 콤보 자리만큼 올린다(lib/wordFall groundSlotOf)
   groundBand: 0.26,    // 바닥 띠 높이(원본 2.57/10)
   runnerH: 0.27,       // 캐릭터 키
   runnerX: 0.5,        // 캐릭터 가로 위치(화면 정중앙)

@@ -2,9 +2,14 @@
 // 게임 판정에는 일절 관여하지 않는다. 정답·미스·체력·콤보를 받아 그림만 바꾼다.
 // 60fps 로 도는 그리기 루프라 내부 상태(입자·물체 목록)는 이 클로저 안에서만 직접 갱신한다.
 import { HEIST_COLORS, HEIST_FEEL, HEIST_LAYOUT, runSpeed, speedRatio, trailColor } from './heistConfig';
-import { EMPTY_HEIST_ASSETS, type HeistAssets, type LoadedSprite } from './heistAssets';
+import { EMPTY_HEIST_ASSETS, type HeistAssets, type LoadedSprite, type Picture } from './heistAssets';
 import { bakeGround, bakeSkyline, makeStars, paintCharacterSlot, seedRand, type CharacterPose } from './heistPainters';
+import { drawLampBeams, drawLampPools, lampLightAt, LANTERN_AT, type Lantern } from './lampLight';
+import { drawMeteor, drawMotes, drawPetals } from './nightAir';
+import { createNightSky, drawTwinkles, type SceneFrame } from './nightSky';
+import { stampSpot } from './softSpot';
 import { drawFlyingLoot, drawLootPiece, drawSiren, drawSpeedLines, drawStars, drawTile, drawTrail, type LootFly, type TrailPt } from './heistFx';
+import type { RoundEnding } from '../../../lib/roundEnding';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -15,12 +20,18 @@ interface Spill { x: number; y: number; vx: number; vy: number; life: number; ki
 
 export interface HeistEngine {
   resize(cssW: number, cssH: number, dpr: number): void;
+  /** 발이 닿는 선(화면 세로 비율)을 옮긴다 — 폰 자판이 올라오면 땅도 올라온다. */
+  setGroundLine(next: number): void;
   /** 한 프레임 그리기. 반환값 = 속도 게이지 비율(0~1). */
   frame(now: number): number;
   setAssets(assets: HeistAssets): void;
   setStatus(hp: number, maxHp: number, combo: number): void;
   onCorrect(count: number): void;
   onMiss(): void;
+  /** 놓친 단어가 내려앉은 자리(화면 % 좌표)에서 먼지가 인다. */
+  onLanding(xPct: number, yPct: number): void;
+  /** 판이 끝난 장면 — 잡히면 멈춰 서고, 도망에 성공하면 경비원을 따돌리고 달린다. */
+  setEnding(ending: RoundEnding | null): void;
   /** 정답 자리(화면 % 좌표)에서 전리품이 튀어나와 자루로 날아든다. */
   spawnLoot(xPct: number, yPct: number, combo: number): void;
 }
@@ -33,6 +44,12 @@ const UNDER_FILL = '#191C3C'; // 돌담 줄눈 색 — 세로로 긴 화면에�
 const MOON_CUT = '#0D1025';
 const SKY_TOP_OFFSET = 0.14; // 하늘 그림을 내려 그리는 양(화면 세로 대비) — 상단 표시줄 높이쯤
 const FAR_VEIL = 'rgba(5,7,11,0.16)'; // 먼 층(실루엣·건물) 위에 얹는 옅은 어둠 — 앞의 캐릭터·단어가 묻히지 않게
+const SHADOW_TONE = '4,5,18';
+const DUST_TONE = '201,196,232';
+const LANDING_DUST = 9;
+const BRAKE_MS = 420;     // 잡힌 뒤 멈춰 설 때까지
+const GUARD_EASE = { chase: 4, left: 0.9 } as const; // 추격자가 제자리를 찾아가는 빠르기(1초당) — 따돌릴 때는 서서히 뒤처진다
+const REBAKE_WAIT_MS = 160; // 창 크기가 이만큼 잠잠해지면 하늘을 새로 굽는다 — 창을 끌거나 폰 자판이 오르내리는 동안 매번 굽지 않게
 
 function newLane(seed: number): Lane {
   return { objs: [], nextWx: -0.3, rnd: seedRand(seed) };
@@ -49,7 +66,7 @@ function pickWeighted(sprites: readonly LoadedSprite[], roll: number): LoadedSpr
 }
 
 /** 그림 맨 윗줄 가운데 픽셀의 색. 읽지 못하면(캔버스 미지원 등) 기본 하늘색. */
-function sampleTopColor(img: HTMLImageElement): string {
+function sampleTopColor(img: Picture): string {
   const c = document.createElement('canvas');
   c.width = 1;
   c.height = 1;
@@ -61,12 +78,14 @@ function sampleTopColor(img: HTMLImageElement): string {
 }
 
 /**
+ * opts.groundLine = 처음의 발 높이(화면 세로 비율, 기본 HEIST_LAYOUT.groundLine).
  * opts.reduced = 브라우저가 "동작 줄이기"(prefers-reduced-motion) 상태인지.
  * 이 게임은 달리는 배경이 핵심이라(App.tsx 의 reducedMotion="never" 와 같은 방침) 스크롤·달리기·점프는 그대로 두고,
  * 어지럽거나 번쩍이는 연출 — 화면 흔들림·경광등 — 만 뺀다. (처음엔 배경까지 멈췄다가 "왜 안 움직이냐"는 지적을 받았다. 2026-11-17)
  */
-export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEngine {
+export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean; groundLine?: number }): HeistEngine {
   const { reduced } = opts;
+  let groundLine = opts.groundLine ?? HEIST_LAYOUT.groundLine;
   let W = 0;
   let H = 0;
   let U = 0; // 크기·거리 단위(px) — 가로형은 화면 세로, 세로형은 가로 기준으로 줄인다
@@ -74,7 +93,14 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
   let assets: HeistAssets = EMPTY_HEIST_ASSETS;
   let skyGrad: CanvasGradient | null = null;
   let skyTopColor: string = HEIST_COLORS.skyTop;
+  // 밤 도시(assets.night) 전용 — 먼 배경, 지금 화면에 보이는 등불
+  const nightSky = createNightSky();
+  let lanterns: Lantern[] = [];
+  let isSkyBaked = false;
+  let rebakeAt = 0; // 0 = 구울 것 없음
 
+  let ending: RoundEnding | null = null;
+  let endedAt = 0;
   let last = 0;
   let runClock = 0; // 마지막 미스(또는 시작) 이후 달린 시간(초) + 정답 보너스. 프레임 누적이라 탭을 숨긴 동안은 멈춘다
   let dist = 0; // 바닥 기준 누적 이동(U)
@@ -91,8 +117,9 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
 
   const stars = makeStars(80);
   const twinkleStars = stars.filter((_, i) => i % 4 === 0);
-  const skylineBaked = bakeSkyline();
-  const groundBaked = bakeGround();
+  // 그림을 못 받았을 때만 쓰는 임시 배경 — 굽는 데 0.05초가 걸려 필요할 때 굽는다
+  let skylineBaked: HTMLCanvasElement | null = null;
+  let groundBaked: HTMLCanvasElement | null = null;
   let buildingLane = newLane(101);
   let nearLane = newLane(202);
   const dust: Dust[] = [];
@@ -101,9 +128,10 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
   const trail: TrailPt[] = [];
   const fxRnd = seedRand(909);
 
-  const groundY = () => H * HEIST_LAYOUT.groundLine;
+  const groundY = () => H * groundLine;
   const runnerSize = () => U * HEIST_LAYOUT.runnerH;
   const runnerX = () => W * HEIST_LAYOUT.runnerX;
+  const sceneFrame = (): SceneFrame => ({ W, H, U, gy: groundY(), dpr });
   const jumpOffset = () => (jumpT >= 0 ? 4 * jumpT * (1 - jumpT) * HEIST_FEEL.jumpHeight * U : 0);
   /** 전리품이 빨려 들어가는 자루 위치. */
   const sackPos = (): [number, number] => [runnerX() - runnerSize() * 0.3, groundY() - jumpOffset() - runnerSize() * 0.72];
@@ -125,6 +153,16 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
       const h = o.sprite.h * U;
       ctx.drawImage(o.sprite.img, (o.wx - offset) * U, bottomY - h, o.w * U, h);
     }
+  }
+
+  /** 밤 도시의 하늘과 먼 배경. 반짝이는 별과 별똥별은 구름·성보다 뒤에 있다 */
+  function drawNight(now: number): void {
+    if (!assets.night) return;
+    const f = sceneFrame();
+    nightSky.drawSky(ctx, f);
+    drawTwinkles(ctx, f, twinkleStars, now, reduced);
+    if (!reduced) drawMeteor(ctx, f, now);
+    nightSky.drawFar(ctx, f, assets.night, now, dist);
   }
 
   function drawSky(now: number): void {
@@ -164,7 +202,7 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
   function drawBackdrop(): void {
     const gy = groundY();
     const px = HEIST_FEEL.parallax;
-    drawTile(ctx, assets.skyline ?? skylineBaked, dist * px.skyline * U, gy, HEIST_LAYOUT.skylineH * U, W, assets.skyline !== null);
+    if (!assets.night) drawTile(ctx, assets.skyline ?? (skylineBaked ??= bakeSkyline()), dist * px.skyline * U, gy, HEIST_LAYOUT.skylineH * U, W, assets.skyline !== null);
     if (assets.buildings.length > 0) {
       stepLane(buildingLane, assets.buildings, dist * px.building, BUILDING_GAP);
       drawLane(buildingLane, dist * px.building, gy);
@@ -181,12 +219,19 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
     ctx.fillRect(0, gy - veilH, W, veilH);
     stepLane(nearLane, assets.near, dist * px.near, NEAR_GAP);
     drawLane(nearLane, dist * px.near, gy + U * 0.012);
+    if (assets.night) {
+      lanterns = nearLane.objs.filter((o) => o.sprite.isLamp).map((o) => ({
+        x: (o.wx - dist * px.near + o.w * LANTERN_AT.x) * U,
+        y: gy + U * 0.012 - o.sprite.h * U * (1 - LANTERN_AT.y),
+      }));
+      drawLampBeams(ctx, lanterns, U, gy);
+    }
   }
 
   function drawGround(): void {
     const gy = groundY();
     const bandH = HEIST_LAYOUT.groundBand * U;
-    const img = assets.ground?.img ?? groundBaked;
+    const img = assets.ground?.img ?? (groundBaked ??= bakeGround());
     const top = gy - (assets.ground?.feetInset ?? 0.13) * bandH;
     ctx.fillStyle = UNDER_FILL;
     ctx.fillRect(0, top + bandH - 1, W, Math.max(H - top - bandH + 1, 0));
@@ -215,7 +260,9 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
     const idx = set === frames.run
       ? Math.floor(phase * set.length) % set.length
       : Math.min(Math.floor(Math.min(Math.max(progress, 0), 1) * set.length), set.length - 1);
-    const img = set[idx];
+    const lit = assets.night && (kind === 'thief' ? assets.litRunner : assets.litGuard);
+    const litSet = lit && (set === frames.run ? lit.run : set === frames.jump ? lit.jump : lit.trip);
+    const img = litSet ? litSet[idx].night : set[idx];
     const k = size / frames.run[0].height;
     const w = img.width * k;
     const h = img.height * k;
@@ -224,6 +271,11 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
     if (pose === 'trip' && set === frames.run) ctx.rotate(0.55); // 넘어짐 그림이 없으면 달리기 그림을 기울여 대신
     if (kind === 'thief' && sackPulse > 0) ctx.scale(1 + sackPulse * 0.05, 1 + sackPulse * 0.05); // 전리품이 들어오면 살짝 부푼다
     ctx.drawImage(img, -w / 2, -h, w, h);
+    const lamp = litSet ? lampLightAt(x, lanterns, U) : 0;
+    if (litSet && lamp > 0.02) {
+      ctx.globalAlpha = lamp;
+      ctx.drawImage(litSet[idx].warm, -w / 2, -h, w, h);
+    }
     ctx.restore();
   }
 
@@ -256,8 +308,47 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
     }
   }
 
+  /** 하늘을 굽는다. 이미 구운 것이 있으면 크기가 잠잠해질 때까지 미룬다(그동안은 늘여서 보여 준다) */
+  function bakeSky(isUrgent: boolean): void {
+    if (!assets.night || W === 0 || H === 0) return;
+    if (isSkyBaked && !isUrgent) {
+      rebakeAt = performance.now() + REBAKE_WAIT_MS;
+      return;
+    }
+    nightSky.bake(sceneFrame(), assets.night);
+    isSkyBaked = true;
+    rebakeAt = 0;
+  }
+
+  /** 창 크기나 발 높이가 바뀐 뒤 — 하늘색 띠와 구운 하늘을 새 자리에 맞춘다 */
+  function relayout(): void {
+    skyGrad = ctx.createLinearGradient(0, 0, 0, groundY());
+    skyGrad.addColorStop(0, HEIST_COLORS.skyTop);
+    skyGrad.addColorStop(1, HEIST_COLORS.skyBottom);
+    bakeSky(false);
+  }
+
+  /** 발밑 그림자. lift = 떠 있는 높이(U) */
+  function drawShadow(x: number, size: number, lift: number): void {
+    const spread = 1 - lift * 3;
+    if (assets.night) {
+      stampSpot(ctx, SHADOW_TONE, 'blob', x, groundY() + U * 0.006, size * 0.36 * spread, size * 0.036, 0.66 * spread);
+      ctx.globalAlpha = 1;
+      return;
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath();
+    ctx.ellipse(x, groundY(), size * 0.32 * spread, size * 0.06, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   function drawParticles(): void {
     for (const p of dust) {
+      if (assets.night) {
+        const puff = p.r * (3.4 - Math.min(p.life / 0.3, 1) * 1.6); // 흩어지면서 커진다
+        stampSpot(ctx, DUST_TONE, 'blob', p.x, p.y, puff, puff, Math.min(p.life / 0.3, 1) * 0.3);
+        continue;
+      }
       ctx.globalAlpha = Math.min(p.life / 0.3, 1) * 0.4;
       ctx.fillStyle = '#C9C4E8';
       ctx.beginPath();
@@ -284,14 +375,20 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
       H = cssH;
       dpr = nextDpr;
       U = Math.min(H, W * 0.72);
-      skyGrad = ctx.createLinearGradient(0, 0, 0, H * HEIST_LAYOUT.groundLine);
-      skyGrad.addColorStop(0, HEIST_COLORS.skyTop);
-      skyGrad.addColorStop(1, HEIST_COLORS.skyBottom);
+      relayout();
+    },
+
+    setGroundLine(next) {
+      if (next === groundLine) return;
+      groundLine = next;
+      relayout();
     },
 
     setAssets(next) {
       assets = next;
       skyTopColor = next.sky ? sampleTopColor(next.sky) : HEIST_COLORS.skyTop;
+      bakeSky(true);
+      lanterns = [];
       buildingLane = newLane(101);
       nearLane = newLane(202);
       buildingLane.nextWx = dist * HEIST_FEEL.parallax.building - 0.3;
@@ -307,6 +404,7 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
     onCorrect(count) {
       // 공중에서 또 맞히면 바닥으로 튀지 않게 상승 구간으로만 되감는다(이단 점프 느낌)
       jumpT = jumpT >= 0 ? Math.min(jumpT, 0.35) : 0;
+      tripUntil = 0; // 넘어져 있어도 맞히면 바로 일어나 뛴다 — 전에는 0.8초 동안 맞혀도 누워 있었다
       runClock += HEIST_FEEL.clearBoostSec * count;
     },
 
@@ -323,6 +421,22 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
       for (let i = 0; i < 5; i++) {
         spill.push({ x: sx, y: sy, vx: -(0.15 + fxRnd() * 0.45) * U, vy: -(0.45 + fxRnd() * 0.5) * U, life: 1.3, kind: i, rot: fxRnd() * 6 });
       }
+    },
+
+    onLanding(xPct, yPct) {
+      burstDust((xPct / 100) * W, (yPct / 100) * H, LANDING_DUST);
+    },
+
+    setEnding(next) {
+      if (next === ending) return;
+      ending = next;
+      endedAt = performance.now();
+      if (next !== 'escaped') return;
+      // 넘어진 채로 '도망 성공'이 뜨지 않게 — 일어나 뛰어오른다
+      tripUntil = 0;
+      shakeUntil = 0;
+      sirenUntil = 0;
+      jumpT = 0;
     },
 
     spawnLoot(xPct, yPct, hitCombo) {
@@ -347,10 +461,13 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
       if (W === 0 || H === 0) return 0;
       const dt = last === 0 ? 0 : Math.min((now - last) / 1000, 0.05);
       last = now;
+      if (rebakeAt > 0 && now >= rebakeAt) bakeSky(true);
 
-      const tripping = now < tripUntil;
+      const isCaught = ending === 'caught';
+      const tripping = isCaught || now < tripUntil;
       if (!tripping) runClock += dt;
-      const speed = tripping ? HEIST_FEEL.speedBase : runSpeed(runClock);
+      const brake = isCaught ? Math.max(0, 1 - (now - endedAt) / BRAKE_MS) : 1;
+      const speed = (tripping ? HEIST_FEEL.speedBase : ending === 'escaped' ? HEIST_FEEL.speedMax : runSpeed(runClock)) * brake;
       const moving = speed;
       const speedPx = moving * HEIST_FEEL.scrollPerSpeed * U; // 바닥이 1초에 흐르는 px
       dist += moving * HEIST_FEEL.scrollPerSpeed * dt;
@@ -366,8 +483,8 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
         }
       }
       sackPulse = Math.max(0, sackPulse - dt * 3.2);
-      const gapTarget = 0.1 + (hp / maxHp) * 0.3;
-      guardGap += (gapTarget - guardGap) * Math.min(dt * 4, 1);
+      const gapTarget = isCaught ? 0 : ending === 'escaped' ? 0.95 : 0.1 + (hp / maxHp) * 0.3;
+      guardGap += (gapTarget - guardGap) * Math.min(dt * (ending === 'escaped' ? GUARD_EASE.left : GUARD_EASE.chase), 1);
       updateParticles(dt, speedPx);
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -375,9 +492,14 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
       ctx.save();
       if (now < shakeUntil) ctx.translate((fxRnd() - 0.5) * U * 0.02, (fxRnd() - 0.5) * U * 0.014);
 
-      drawSky(now);
+      if (assets.night) drawNight(now);
+      else drawSky(now);
       drawBackdrop();
       drawGround();
+      if (assets.night) {
+        drawLampPools(ctx, lanterns, U, groundY());
+        drawMotes(ctx, sceneFrame(), now, dist);
+      }
 
       const gy = groundY();
       const px = runnerX();
@@ -402,7 +524,7 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
       const guardSize = assets.guard && assets.runner
         ? size * (assets.guard.run[0].height / assets.runner.run[0].height) // 두 그림은 같은 픽셀 배율로 변환돼 있다
         : U * GUARD_SIZE;
-      if (assets.hasFlashlight && hp / maxHp <= 0.34) {
+      if (assets.hasFlashlight && hp / maxHp <= 0.34 && ending !== 'escaped') {
         ctx.fillStyle = 'rgba(255,220,120,0.13)';
         ctx.beginPath();
         ctx.moveTo(guardX + guardSize * 0.45, gy - guardSize * 0.42);
@@ -411,12 +533,10 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
         ctx.closePath();
         ctx.fill();
       }
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.beginPath();
-      ctx.ellipse(guardX, gy, guardSize * 0.32, guardSize * 0.06, 0, 0, Math.PI * 2);
-      ctx.ellipse(px, gy, size * 0.32 * (1 - (jy / U) * 3), size * 0.06, 0, 0, Math.PI * 2);
-      ctx.fill();
-      drawCharacter('guard', guardX, gy, guardSize, 'run', (phase + 0.3) % 1, 0);
+      const guardHop = isCaught ? Math.abs(Math.sin((now - endedAt) / 130)) * U * 0.022 * (1 - brake) : 0; // 따라잡은 경비원이 신나서 폴짝거린다
+      drawShadow(guardX, guardSize, guardHop / U);
+      drawShadow(px, size, jy / U);
+      drawCharacter('guard', guardX, gy - guardHop, guardSize, 'run', (phase + 0.3) % 1, 0);
 
       // 도둑 — 실루엣이 밤 배경에 묻히지 않게 뒤에 옅은 빛
       const halo = ctx.createRadialGradient(px, gy - jy - size * 0.5, size * 0.1, px, gy - jy - size * 0.5, size * 0.75);
@@ -424,9 +544,10 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean }): HeistEn
       halo.addColorStop(1, 'rgba(45,212,191,0)');
       ctx.fillStyle = halo;
       ctx.fillRect(px - size, gy - jy - size * 1.3, size * 2, size * 1.6);
-      const tripProgress = 1 - (tripUntil - now) / HEIST_FEEL.tripMs;
+      const tripProgress = 1 - (tripUntil - now) / HEIST_FEEL.tripMs; // 잡힌 뒤에는 1 을 넘어 마지막 그림(누운 모습)에 머문다
       drawCharacter('thief', px, gy - jy, size, tripping ? 'trip' : jumpT >= 0 ? 'jump' : 'run', phase, tripping ? tripProgress : jumpT);
 
+      if (assets.night) drawPetals(ctx, sceneFrame(), now, dist);
       drawParticles();
       drawSpeedLines(ctx, ratio, W, gy, U, now);
       drawFlyingLoot(ctx, loot, assets.loot, U);
