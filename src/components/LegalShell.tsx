@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { HomeIcon } from './heist/LineIcons';
 
 /**
  * 법적 고지 페이지 공용 셸 (개인정보처리방침 / 이용약관).
@@ -21,7 +22,7 @@ export default function LegalShell({ title, effectiveDate, children }: LegalShel
       <div className="w-full max-w-2xl">
         <div className="flex items-center justify-between mb-5">
           <button className="topbtn" onClick={() => nav(-1)}>← {t('widgets.back')}</button>
-          <button className="topbtn" onClick={() => nav('/')}>🏠 {t('widgets.home')}</button>
+          <button className="topbtn" onClick={() => nav('/')}><HomeIcon />{t('widgets.home')}</button>
         </div>
 
         <div className="card">

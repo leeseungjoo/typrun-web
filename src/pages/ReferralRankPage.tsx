@@ -68,12 +68,12 @@ export default function ReferralRankPage() {
 
       {!load && !err && event && (
         <>
-          <div className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 mb-4">
+          <div className="rounded-xl border border-emerald-400/30 bg-[rgba(9,38,42,0.9)] px-4 py-3 mb-4">
             <div className="font-bold text-emerald-200 mb-0.5">🎉 {event.title}</div>
             {event.body && (
               <div className="text-sm text-emerald-100/80 whitespace-pre-wrap">{event.body}</div>
             )}
-            <div className="text-[11px] text-emerald-100/50 mt-1">
+            <div className="text-[11px] text-emerald-100/75 mt-1">
               {event.start_date} ~ {event.end_date}
             </div>
           </div>

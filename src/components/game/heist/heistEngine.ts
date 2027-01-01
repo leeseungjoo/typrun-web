@@ -39,6 +39,8 @@ export interface HeistEngine {
 const TRAIL_MAX = 0.55;   // 꼬리 길이(U)
 const NEAR_GAP: [number, number] = [0.18, 0.7];
 const BUILDING_GAP: [number, number] = [0.03, 0.14];
+/** 거리에 서는 건물·나무의 차례를 정하는 씨앗. 사이 화면은 멈춘 그림이라 같은 집이 나란히 서지 않고 가로등이 가운데 판의 양옆에 오는 것을 골랐다 */
+const LANE_SEEDS = { run: { building: 101, near: 202 }, scenery: { building: 401, near: 1863 } } as const;
 const GUARD_SIZE = 0.25;
 const UNDER_FILL = '#191C3C'; // 돌담 줄눈 색 — 세로로 긴 화면에서 바닥 띠 아래를 채운다
 const MOON_CUT = '#0D1025';
@@ -50,6 +52,11 @@ const LANDING_DUST = 9;
 const BRAKE_MS = 420;     // 잡힌 뒤 멈춰 설 때까지
 const GUARD_EASE = { chase: 4, left: 0.9 } as const; // 추격자가 제자리를 찾아가는 빠르기(1초당) — 따돌릴 때는 서서히 뒤처진다
 const REBAKE_WAIT_MS = 160; // 창 크기가 이만큼 잠잠해지면 하늘을 새로 굽는다 — 창을 끌거나 폰 자판이 오르내리는 동안 매번 굽지 않게
+
+/** 크기·거리의 단위(px) — 가로형은 화면 세로, 세로형은 가로 기준으로 줄인다 */
+export function sceneUnit(cssW: number, cssH: number): number {
+  return Math.min(cssH, cssW * 0.72);
+}
 
 function newLane(seed: number): Lane {
   return { objs: [], nextWx: -0.3, rnd: seedRand(seed) };
@@ -82,13 +89,14 @@ function sampleTopColor(img: Picture): string {
  * opts.reduced = 브라우저가 "동작 줄이기"(prefers-reduced-motion) 상태인지.
  * 이 게임은 달리는 배경이 핵심이라(App.tsx 의 reducedMotion="never" 와 같은 방침) 스크롤·달리기·점프는 그대로 두고,
  * 어지럽거나 번쩍이는 연출 — 화면 흔들림·경광등 — 만 뺀다. (처음엔 배경까지 멈췄다가 "왜 안 움직이냐"는 지적을 받았다. 2026-11-17)
+ * opts.isScenery = 하늘·거리만 그린다(사이 화면의 배경, heist/NightCity). 달리는 사람과 떠다니는 것은 그리지 않는다.
  */
-export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean; groundLine?: number }): HeistEngine {
-  const { reduced } = opts;
+export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean; groundLine?: number; isScenery?: boolean }): HeistEngine {
+  const { reduced, isScenery = false } = opts;
   let groundLine = opts.groundLine ?? HEIST_LAYOUT.groundLine;
   let W = 0;
   let H = 0;
-  let U = 0; // 크기·거리 단위(px) — 가로형은 화면 세로, 세로형은 가로 기준으로 줄인다
+  let U = 0; // sceneUnit
   let dpr = 1;
   let assets: HeistAssets = EMPTY_HEIST_ASSETS;
   let skyGrad: CanvasGradient | null = null;
@@ -120,8 +128,9 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean; groundLine
   // 그림을 못 받았을 때만 쓰는 임시 배경 — 굽는 데 0.05초가 걸려 필요할 때 굽는다
   let skylineBaked: HTMLCanvasElement | null = null;
   let groundBaked: HTMLCanvasElement | null = null;
-  let buildingLane = newLane(101);
-  let nearLane = newLane(202);
+  const laneSeeds = LANE_SEEDS[isScenery ? 'scenery' : 'run'];
+  let buildingLane = newLane(laneSeeds.building);
+  let nearLane = newLane(laneSeeds.near);
   const dust: Dust[] = [];
   const spill: Spill[] = [];
   const loot: LootFly[] = [];
@@ -374,7 +383,7 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean; groundLine
       W = cssW;
       H = cssH;
       dpr = nextDpr;
-      U = Math.min(H, W * 0.72);
+      U = sceneUnit(W, H);
       relayout();
     },
 
@@ -389,8 +398,8 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean; groundLine
       skyTopColor = next.sky ? sampleTopColor(next.sky) : HEIST_COLORS.skyTop;
       bakeSky(true);
       lanterns = [];
-      buildingLane = newLane(101);
-      nearLane = newLane(202);
+      buildingLane = newLane(laneSeeds.building);
+      nearLane = newLane(laneSeeds.near);
       buildingLane.nextWx = dist * HEIST_FEEL.parallax.building - 0.3;
       nearLane.nextWx = dist * HEIST_FEEL.parallax.near - 0.3;
     },
@@ -496,10 +505,12 @@ export function createHeistEngine(ctx: Ctx, opts: { reduced: boolean; groundLine
       else drawSky(now);
       drawBackdrop();
       drawGround();
-      if (assets.night) {
-        drawLampPools(ctx, lanterns, U, groundY());
-        drawMotes(ctx, sceneFrame(), now, dist);
+      if (assets.night) drawLampPools(ctx, lanterns, U, groundY());
+      if (isScenery) {
+        ctx.restore();
+        return 0;
       }
+      if (assets.night) drawMotes(ctx, sceneFrame(), now, dist);
 
       const gy = groundY();
       const px = runnerX();

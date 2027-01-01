@@ -335,6 +335,16 @@ export function peekHeistAssets(cast: HeistCast = 'thief'): HeistAssets | null {
   return scenery && characters ? { ...scenery, ...characters } : null;
 }
 
+/** 배경 그림만 — 달리는 사람이 없는 화면(사이 화면의 밤 도시)용. 캐릭터 그림은 받지 않는다. */
+export function peekSceneryAssets(kind: HeistScenery): HeistAssets | null {
+  const scenery = sceneryReady.get(kind);
+  return scenery ? { ...EMPTY_HEIST_ASSETS, ...scenery } : null;
+}
+
+export async function loadSceneryAssets(kind: HeistScenery): Promise<HeistAssets> {
+  return { ...EMPTY_HEIST_ASSETS, ...(await loadScenery(kind)) };
+}
+
 /** 씬 그림 전체 로드(배경 1회 + 캐릭터 쌍별 1회, 이후 캐시). 절대 reject 하지 않는다. */
 export async function loadHeistAssets(cast: HeistCast = 'thief'): Promise<HeistAssets> {
   const [scenery, characters] = await Promise.all([loadScenery(HEIST_CASTS[cast].scenery), loadCast(cast)]);

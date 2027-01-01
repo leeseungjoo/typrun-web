@@ -8,6 +8,9 @@ import { track } from '../lib/track';
 import { metaLine } from '../lib/eventMeta';
 import { useAuth } from '../contexts/AuthContext';
 import { typingApi } from '../api/typing';
+import { TrophyIcon } from '../components/heist/HeistIcons';
+import { ChartIcon, HomeIcon, RefreshIcon } from '../components/heist/LineIcons';
+import '../components/heist/nightPage.css';
 import Segmented from '../components/typing/Segmented';
 import TypeStream from '../components/typing/TypeStream';
 import TypingCardModal from '../components/typing/TypingCardModal';
@@ -171,17 +174,14 @@ export default function TypingTestPage() {
     test.onKeyDown(e);
   };
 
-  // 모바일: 세로 중앙정렬하면 단어가 화면 한가운데→키보드에 가림. 상단정렬로 올려 키보드 위에 둔다. md+는 기존 중앙.
+  const unit = t(locale === 'ko' ? 'test.unitKo' : 'test.unitEn');
   return (
-    <div className="min-h-screen flex flex-col items-center justify-start md:justify-center px-6 pt-20 pb-12 md:py-12">
-      {/* 헤더 */}
-      <div className="text-center mb-6">
-        <h1 className="font-impact text-4xl md:text-5xl tracking-wide">{t('test.title')}</h1>
-        <p className="text-white/45 text-sm mt-1">{t('test.sub')}</p>
-      </div>
+    <div className="np-page tt-page">
+      <h1 className="hm-page-title">{t('test.title')}</h1>
+      {!shownResult && <p className="hm-page-sub">{t('test.sub')}</p>}
 
       {/* 컨트롤 — 콘텐츠 언어 / 시간 */}
-      <div className="flex flex-wrap items-center justify-center gap-2 mb-7">
+      <div className="tt-controls">
         <Segmented
           options={[
             { value: 'ko', label: t('test.langKo') },
@@ -194,9 +194,8 @@ export default function TypingTestPage() {
             setLocale(v as TestLocale);
           }}
         />
-        <span className="w-px h-5 bg-white/15 mx-1" />
         <Segmented
-          options={DURATIONS.map((d) => ({ value: d, label: `${d}s` }))}
+          options={DURATIONS.map((d) => ({ value: d, label: t('test.sec', { n: d }) }))}
           value={duration}
           onChange={(v) => {
             if (v === duration) return;
@@ -215,6 +214,7 @@ export default function TypingTestPage() {
           onRestart={restartFromResult}
           onStats={() => nav('/test/stats')}
           onLeaderboard={() => nav('/test/leaderboard')}
+          onHome={() => nav('/')}
           onCard={() => openCard(shownResult)}
           onRetrySave={() => void saveToAccount(shownResult)}
           onSocialLogin={(provider) => loginWithSocial(provider, 'typing')}
@@ -222,88 +222,63 @@ export default function TypingTestPage() {
         />
       ) : (
         <>
-          {/* 라이브 통계 */}
-          <div className="flex items-end gap-6 mb-4 h-12">
-            <div className="text-center">
-              <div className="font-impact text-3xl text-accent tabular-nums leading-none">
-                {test.remainingSec}
-              </div>
-              <div className="text-[10px] text-white/40 mt-0.5">{t('test.time')}</div>
+          <div className="np-panel tt-panel" onClick={focusInput}>
+            <div className="tt-meters">
+              <div className="tt-meter tt-meter--time"><b>{test.remainingSec}</b>{t('test.secLeft')}</div>
+              <div className="tt-meter"><b>{test.liveSpeed}</b>{unit}</div>
             </div>
-            <div className="text-center">
-              <div className="font-impact text-3xl text-white tabular-nums leading-none">
-                {test.liveSpeed}
-              </div>
-              <div className="text-[10px] text-white/40 mt-0.5">
-                {t(locale === 'ko' ? 'test.unitKo' : 'test.unitEn')}
-              </div>
+
+            {/* 단어 영역 — 단일 라인 가로 스크롤(타자기식). 공용 TypeStream 사용. */}
+            <div className="tt-stage">
+              <TypeStream
+                words={test.words}
+                wordIndex={test.wordIndex}
+                current={test.current}
+                typedWords={test.typedWords}
+                locale={locale}
+                focused={focused}
+              />
+              {!focused && <div className="tt-wake"><span>{t('test.focus')}</span></div>}
+              <input
+                ref={inputRef}
+                autoFocus
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                value={test.current}
+                onChange={(e) => test.onInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                onCompositionStart={test.onCompositionStart}
+                onCompositionEnd={test.onCompositionEnd}
+                onPaste={(e) => e.preventDefault()}
+                onDrop={(e) => e.preventDefault()}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                className="tt-input"
+                aria-label={t('test.title')}
+              />
             </div>
-          </div>
-
-          {/* 단어 영역 — 단일 라인 가로 스크롤(타자기식). 공용 TypeStream 사용. */}
-          <div
-            className="relative w-full max-w-4xl cursor-text"
-            onClick={focusInput}
-          >
-            <TypeStream
-              words={test.words}
-              wordIndex={test.wordIndex}
-              current={test.current}
-              typedWords={test.typedWords}
-              locale={locale}
-              focused={focused}
-            />
-
-            {!focused && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="px-4 py-2 rounded-full bg-ink/70 border border-white/15 text-white/70 text-sm backdrop-blur">
-                  {t('test.focus')}
-                </span>
-              </div>
-            )}
-
-            <input
-              ref={inputRef}
-              autoFocus
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              value={test.current}
-              onChange={(e) => test.onInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              onCompositionStart={test.onCompositionStart}
-              onCompositionEnd={test.onCompositionEnd}
-              onPaste={(e) => e.preventDefault()}
-              onDrop={(e) => e.preventDefault()}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-text"
-              style={{ caretColor: 'transparent' }}
-              aria-label={t('test.title')}
-            />
+            <div className="tt-timebar" aria-hidden="true">
+              <i className={test.status === 'running' ? 'is-running' : ''} style={{ transform: `scaleX(${test.remainingSec / duration})` }} />
+            </div>
           </div>
 
           {/* 하단 액션 */}
-          <div className="flex flex-wrap items-center justify-center gap-3 mt-8">
+          <div className="tt-actions">
             <button
-              className="btn-ghost text-sm"
+              type="button"
+              className="np-btn"
               onClick={() => {
                 test.restart();
                 inputRef.current?.focus(); // 진행 중 입력칸은 마운트돼 있어 제스처 내 focus → 모바일 키보드 유지
               }}
             >
-              ↻ {t('test.restart')}
+              <RefreshIcon />{t('test.restart')}<kbd className="np-key">Tab</kbd>
             </button>
-            <button className="btn-ghost text-sm" onClick={() => nav('/test/stats')}>
-              {t('result.myRecords')}
-            </button>
-            <button className="btn-ghost text-sm" onClick={() => nav('/test/leaderboard')}>
-              {t('result.leaderboard')}
-            </button>
-            <button className="btn-ghost text-sm" onClick={() => nav('/')}>
-              {t('test.home')}
-            </button>
+            <button type="button" className="np-btn" onClick={() => nav('/test/stats')}><ChartIcon />{t('result.myRecords')}</button>
+            <button type="button" className="np-btn" onClick={() => nav('/test/leaderboard')}><TrophyIcon />{t('result.leaderboard')}</button>
+            <button type="button" className="np-btn" onClick={() => nav('/')}><HomeIcon />{t('test.home')}</button>
           </div>
         </>
       )}

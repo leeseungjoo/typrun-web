@@ -5,12 +5,17 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { useRace } from '../hooks/useRace';
+import { useEnterMotion } from '../lib/enterMotion';
 import { track } from '../lib/track';
 import { RACE_DISTANCES, type RaceDistance, type RaceResult } from '../lib/race/raceScore';
 import type { TestLocale } from '../lib/typingTest/score';
 import Segmented from '../components/typing/Segmented';
+import StatTile from '../components/typing/StatTile';
 import TypeStream from '../components/typing/TypeStream';
 import RaceTrack from '../components/race/RaceTrack';
+import { CrownIcon, HomeIcon, RefreshIcon } from '../components/heist/LineIcons';
+import '../components/heist/heistMenu.css';
+import '../components/heist/nightPage.css';
 
 interface PB {
   speed: number;
@@ -109,15 +114,12 @@ export default function RacePage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-start md:justify-center px-6 pt-20 pb-12 md:py-12">
-      {/* 헤더 */}
-      <div className="text-center mb-6">
-        <h1 className="font-impact text-4xl md:text-5xl tracking-wide">{t('race.title')}</h1>
-        <p className="text-white/45 text-sm mt-1">{t('race.sub')}</p>
-      </div>
+    <div className="np-page tt-page">
+      <h1 className="hm-page-title">{t('race.title')}</h1>
+      <p className="hm-page-sub">{t('race.sub')}</p>
 
       {/* 컨트롤 — 콘텐츠 언어 / 거리 */}
-      <div className="flex flex-wrap items-center justify-center gap-2 mb-7">
+      <div className="tt-controls">
         <Segmented
           options={[
             { value: 'ko', label: t('test.langKo') },
@@ -126,7 +128,6 @@ export default function RacePage() {
           value={locale}
           onChange={(v) => setLocale(v as TestLocale)}
         />
-        <span className="w-px h-5 bg-white/15 mx-1" />
         <Segmented
           options={RACE_DISTANCES.map((d) => ({ value: d, label: t('race.words', { n: d }) }))}
           value={distance}
@@ -144,23 +145,15 @@ export default function RacePage() {
         />
       ) : (
         <>
-          {/* 트랙 + 라이브 속도 */}
-          <div className="w-full max-w-2xl flex flex-col items-center gap-3 mb-5">
-            <RaceTrack progress={race.progress} done={false} label={t('race.you')} />
-            <div className="flex items-end gap-6 h-10">
-              <div className="text-center">
-                <div className="font-impact text-3xl text-white tabular-nums leading-none">
-                  {race.liveSpeed}
-                </div>
-                <div className="text-[10px] text-white/40 mt-0.5">
-                  {t(locale === 'ko' ? 'test.unitKo' : 'test.unitEn')}
-                </div>
-              </div>
+          <div className="np-panel tt-panel" onClick={focusInput}>
+            {/* 라이브 속도 + 트랙 */}
+            <div className="tt-meters tt-meters--race">
+              <div><RaceTrack progress={race.progress} done={false} label={t('race.you')} /></div>
+              <div className="tt-meter"><b>{race.liveSpeed}</b>{t(locale === 'ko' ? 'test.unitKo' : 'test.unitEn')}</div>
             </div>
-          </div>
 
-          {/* 단어 영역 — 공용 TypeStream + 입력 오버레이 */}
-          <div className="relative w-full max-w-4xl cursor-text" onClick={focusInput}>
+            {/* 단어 영역 — 공용 TypeStream + 입력 오버레이 */}
+            <div className="tt-stage">
             <TypeStream
               words={race.words}
               wordIndex={race.wordIndex}
@@ -169,15 +162,7 @@ export default function RacePage() {
               locale={locale}
               focused={focused}
             />
-
-            {!focused && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="px-4 py-2 rounded-full bg-ink/70 border border-white/15 text-white/70 text-sm backdrop-blur">
-                  {t('test.focus')}
-                </span>
-              </div>
-            )}
-
+            {!focused && <div className="tt-wake"><span>{t('test.focus')}</span></div>}
             <input
               ref={inputRef}
               autoFocus
@@ -194,28 +179,27 @@ export default function RacePage() {
               onDrop={(e) => e.preventDefault()}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-text"
-              style={{ caretColor: 'transparent' }}
+              className="tt-input"
               aria-label={t('race.title')}
             />
+            </div>
           </div>
 
-          {/* 안내 + 하단 액션 */}
-          <p className="text-white/35 text-xs mt-6">{t('race.go')}</p>
-          <div className="flex flex-wrap items-center justify-center gap-3 mt-4">
+          {/* 하단 액션 + 안내 */}
+          <div className="tt-actions">
             <button
-              className="btn-ghost text-sm"
+              type="button"
+              className="np-btn"
               onClick={() => {
                 race.restart();
                 inputRef.current?.focus();
               }}
             >
-              ↻ {t('race.restart')}
+              <RefreshIcon />{t('race.restart')}<kbd className="np-key">Tab</kbd>
             </button>
-            <button className="btn-ghost text-sm" onClick={() => nav('/')}>
-              {t('race.home')}
-            </button>
+            <button type="button" className="np-btn" onClick={() => nav('/')}><HomeIcon />{t('race.home')}</button>
           </div>
+          <p className="np-caption mt-4">{t('race.go')}</p>
         </>
       )}
     </div>
@@ -236,61 +220,30 @@ function ResultCard({
   onHome: () => void;
 }) {
   const { t } = useTranslation();
-  const seconds = (result.finishMs / 1000).toFixed(1);
+  const enter = useEnterMotion(0);
+  const inSeconds = (ms: number) => t('test.sec', { n: (ms / 1000).toFixed(1) });
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="w-full max-w-2xl flex flex-col items-center"
-    >
+    <motion.div {...enter} className="np-panel tr-main rc-panel">
       <RaceTrack progress={1} done label={t('race.you')} />
+      <p className="tr-speed"><b>{result.speed}</b>{t(result.locale === 'ko' ? 'test.unitKo' : 'test.unitEn')}</p>
+      <dl className="tr-tiles">
+        <StatTile label={t('race.finishTime')} value={inSeconds(result.finishMs)} />
+        <StatTile label={t('test.accuracy')} value={`${result.accuracy}%`} />
+        <StatTile label={t('test.consistency')} value={`${result.consistency}%`} />
+      </dl>
 
-      <div className="flex items-end gap-8 mt-6 mb-4">
-        <div className="text-center">
-          <div className="font-impact text-6xl md:text-7xl text-accent leading-none tabular-nums">
-            {result.speed}
-          </div>
-          <div className="text-sm text-white/50 mt-1">{result.unitLabel}</div>
-        </div>
-        <div className="grid grid-cols-1 gap-2 pb-2 text-left">
-          <Mini label={t('race.finishTime')} value={`${seconds}s`} />
-          <Mini label={t('test.accuracy')} value={`${result.accuracy}%`} />
-          <Mini label={t('test.consistency')} value={`${result.consistency}%`} />
-        </div>
-      </div>
+      {/* 의심 기록 / 신기록 / 이 기기의 최고 기록 */}
+      {result.suspicious && <p className="tr-note is-bad">{t('race.suspicious')}</p>}
+      {!result.suspicious && isNewBest && <p className="tr-best"><CrownIcon />{t('race.newBest')}</p>}
+      {!result.suspicious && !isNewBest && pb && (
+        <p className="tr-note">{t('race.bestSpeed')} {pb.speed} · {t('race.bestTime')} {inSeconds(pb.finishMs)}</p>
+      )}
+      <p className="tr-chars">{t('race.localOnly')}</p>
 
-      {/* 신기록 / 의심 / 로컬 PB */}
-      <div className="min-h-[2.25rem] flex flex-col items-center justify-center gap-1 mb-5">
-        {result.suspicious ? (
-          <span className="px-3 py-1 rounded-full bg-red-500/20 border border-red-400/40 text-red-200 text-sm">
-            {t('race.suspicious')}
-          </span>
-        ) : isNewBest ? (
-          <span className="px-3 py-1 rounded-full bg-yellow-400 text-black font-bold text-sm">
-            {t('race.newBest')}
-          </span>
-        ) : pb ? (
-          <span className="text-white/60 text-sm">
-            {t('race.bestSpeed')}: <span className="text-white tabular-nums">{pb.speed}</span> ·{' '}
-            {t('race.bestTime')}: <span className="text-white tabular-nums">{(pb.finishMs / 1000).toFixed(1)}s</span>
-          </span>
-        ) : null}
-        <span className="text-white/35 text-[11px]">{t('race.localOnly')}</span>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <button className="btn-primary" onClick={onRestart}>↻ {t('race.restart')}</button>
-        <button className="btn-ghost" onClick={onHome}>{t('race.home')}</button>
+      <div className="rc-actions">
+        <button type="button" className="hm-btn hm-btn--go hm-btn--compact" onClick={onRestart}><RefreshIcon />{t('race.restart')}</button>
+        <button type="button" className="np-btn" onClick={onHome}><HomeIcon />{t('race.home')}</button>
       </div>
     </motion.div>
-  );
-}
-
-function Mini({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="flex items-baseline gap-2">
-      <span className="text-2xl font-bold tabular-nums text-white">{value}</span>
-      <span className="text-xs text-white/45">{label}</span>
-    </div>
   );
 }

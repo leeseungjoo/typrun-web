@@ -144,17 +144,17 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 py-12">
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12">
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="w-full max-w-sm"
+        className="card w-full max-w-md break-keep" /* 글이 배경의 건물과 겹치지 않게 판 위에 올린다 */
       >
         <h1 className="mb-2">
           <BrandLogo />
         </h1>
-        <p className="text-center text-white/40 text-sm mb-8">{t('auth.loginSubtitle')}</p>
+        <p className="text-center text-white/70 text-sm mb-6">{t('auth.loginSubtitle')}</p>
 
         {notice && (
           <div className="mb-5 px-4 py-3 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-sm text-center">
@@ -209,7 +209,7 @@ export default function LoginPage() {
           ))}
         </div>
 
-        <div className="flex items-center gap-3 my-6 text-white/30 text-xs">
+        <div className="flex items-center gap-3 my-6 text-white/60 text-xs">
           <div className="flex-1 h-px bg-white/15" />
           <span>{mode === 'signup' ? t('auth.dividerSignup') : t('auth.dividerLogin')}</span>
           <div className="flex-1 h-px bg-white/15" />
@@ -282,7 +282,7 @@ export default function LoginPage() {
           {mode === 'login' && (
             <button
               type="button"
-              className="text-xs text-white/40 hover:text-white/70 self-end -mt-1"
+              className="text-xs text-white/60 hover:text-white self-end -mt-1"
               onClick={() => nav('/forgot-password')}
             >
               {t('auth.forgotPassword')}
@@ -327,22 +327,22 @@ export default function LoginPage() {
 
           <button
             type="button"
-            className="text-xs text-white/40 hover:text-white/70 mt-1"
+            className="text-xs text-white/60 hover:text-white mt-1"
             onClick={() => nav('/')}
           >
             {t('auth.browseAsGuest')}
           </button>
         </form>
 
-        <p className="text-center text-xs text-white/40 mt-8 leading-relaxed">
+        <p className="text-center text-xs text-white/60 mt-6 leading-relaxed">
           {t('auth.footerSocialHint')} <br />
           {t('auth.footerEmailHint')}
         </p>
-        <p className="text-center text-[11px] text-white/35 mt-3 leading-relaxed">
+        <p className="text-center text-[11px] text-white/60 mt-3 leading-relaxed">
           {t('auth.agreePrefix')}{' '}
-          <button type="button" onClick={() => nav('/terms')} className="underline hover:text-white/70">{t('auth.terms')}</button>
+          <button type="button" onClick={() => nav('/terms')} className="underline hover:text-white">{t('auth.terms')}</button>
           {' '}{t('auth.agreeAnd')}{' '}
-          <button type="button" onClick={() => nav('/privacy')} className="underline hover:text-white/70">{t('auth.privacy')}</button>
+          <button type="button" onClick={() => nav('/privacy')} className="underline hover:text-white">{t('auth.privacy')}</button>
           {t('auth.agreeSuffix')}
         </p>
         </>

@@ -1,39 +1,17 @@
-// 도둑 런 사이트 배경 — 화면 성격에 따라 넷으로 나뉜다(2026-11-17 사장).
-//   run   = 대기화면(메인)·종료화면: 게임 씬이 스스로 달리는 "달리는 화면"
-//   page  = 사이 화면(리그·랭킹·프로필·로그인 등): 별 바탕 + 키아트(별빛 아래 도둑 추격전), 글이 읽히게 한 겹 덮는다
-//   quiet = 글·떨어지는 단어가 주인공인 화면(타자 테스트·배틀·탭 러너·약관): 키아트를 거의 가린다
-//   none  = 게임 화면: 자기 씬(준비 단계 포함)을 직접 그리므로 바탕색만
+// 도둑 런 사이트 배경 — 화면 성격에 따라 갈아 끼운다(2026-11-17 사장, 사이 화면의 밤 도시는 2027-01-01). 성격을 나누는 규칙은 backdropTone.ts
 import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import HeistDemoScene from './HeistDemoScene';
+import NightCity from './NightCity';
+import { backdropTone, GAME_OVER_PATH } from './backdropTone';
 import { readLastCast } from '../game/heist/heistCast';
 import { endingFromState } from '../../lib/roundEnding';
 import { readPendingResult } from '../../lib/pendingResult';
 import './heistMenu.css';
 
-const KEYART_SRC = '/heist/bg/keyart.webp';
-// 선생님 안내·수업 만들기(/school…)와 수업 화면(/class/…)은 "세계의 유물" 그림 — 교실 화면에 도둑 그림을 깔지 않는다(2026-12-02)
 const RELICS_KEYART_SRC = '/heist/bg/keyart_relics.webp';
-const RELICS_PREFIXES = ['/school', '/class/'];
-
-/** 이 주소의 배경 키아트. */
-export function keyArtFor(pathname: string): string {
-  return RELICS_PREFIXES.some((p) => pathname.startsWith(p)) ? RELICS_KEYART_SRC : KEYART_SRC;
-}
 const STAR_COUNT = 44;
 const SKY_BOTTOM_PCT = 48; // 그림에서 하늘이 끝나는 높이(%). 별은 이 위에만 뿌린다
-
-export type BackdropTone = 'run' | 'page' | 'quiet' | 'none';
-
-// 떨어지는 단어·긴 글을 읽어야 하는 화면 — 그림이 방해되지 않게 거의 가린다
-const QUIET_PREFIXES = ['/test', '/race', '/battle', '/tap', '/privacy', '/terms', '/draw'];
-const GAME_OVER_PATH = '/game-over';
-
-export function backdropTone(pathname: string): BackdropTone {
-  if (pathname === '/' || pathname.startsWith(GAME_OVER_PATH)) return 'run';
-  if (pathname.startsWith('/game/')) return 'none'; // '/game-over' 는 위에서 먼저 걸린다
-  return QUIET_PREFIXES.some((p) => pathname.startsWith(p)) ? 'quiet' : 'page';
-}
 
 interface BackdropStar {
   left: number; // %
@@ -83,37 +61,37 @@ export default function HeistBackdrop() {
     );
   }
 
-  // key = 그림이 바뀌는 화면으로 넘어갈 때 '그림을 못 받았다' 상태가 따라가지 않게 새로 만든다
-  const src = keyArtFor(pathname);
-  return <KeyArtBackdrop key={src} tone={tone} src={src} />;
-}
-
-function KeyArtBackdrop({ tone, src }: { tone: 'page' | 'quiet'; src: string }) {
-  const stars = useMemo(buildStars, []);
-  // 그림을 못 받으면(오프라인·경로 오류) 깨진 그림 표시 대신 밤하늘 바탕만 남긴다
-  const [isArtBroken, setIsArtBroken] = useState(false);
-
   return (
     <div className="hm-backdrop" data-tone={tone} aria-hidden="true">
-      {!isArtBroken && (
-        <img className="hm-backdrop-art" src={src} alt="" decoding="async" draggable={false} onError={() => setIsArtBroken(true)} />
-      )}
-      {stars.map((s, i) => (
-        <span
-          key={i}
-          className="hm-star"
-          style={{
-            left: `${s.left}%`,
-            top: `${s.top}%`,
-            width: `${s.size}px`,
-            height: `${s.size}px`,
-            ['--hm-star-dur' as string]: `${s.dur}s`,
-            ['--hm-star-delay' as string]: `${s.delay}s`,
-            ['--hm-star-max' as string]: `${s.max}`,
-          }}
-        />
-      ))}
+      {tone === 'relics' ? <RelicsKeyArt /> : <NightCity hasPetals={tone === 'page'} />}
+      <Stars />
       <div className="hm-backdrop-veil" />
     </div>
   );
+}
+
+function RelicsKeyArt() {
+  // 그림을 못 받으면(오프라인·경로 오류) 깨진 그림 표시 대신 밤하늘 바탕만 남긴다
+  const [isArtBroken, setIsArtBroken] = useState(false);
+  if (isArtBroken) return null;
+  return <img className="hm-backdrop-art" src={RELICS_KEYART_SRC} alt="" decoding="async" draggable={false} onError={() => setIsArtBroken(true)} />;
+}
+
+function Stars() {
+  const stars = useMemo(buildStars, []);
+  return stars.map((s, i) => (
+    <span
+      key={i}
+      className="hm-star"
+      style={{
+        left: `${s.left}%`,
+        top: `${s.top}%`,
+        width: `${s.size}px`,
+        height: `${s.size}px`,
+        ['--hm-star-dur' as string]: `${s.dur}s`,
+        ['--hm-star-delay' as string]: `${s.delay}s`,
+        ['--hm-star-max' as string]: `${s.max}`,
+      }}
+    />
+  ));
 }

@@ -5,6 +5,7 @@ import { api } from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import { switchLocale, type AppLocale } from '../i18n';
 import { SITE_THEME } from '../lib/theme';
+import { HomeIcon } from './heist/LineIcons';
 import BannerSlot from './BannerSlot';
 
 /**
@@ -97,7 +98,7 @@ export default function TopBar() {
         <LocaleToggle cur={cur} />
         {!isHome && (
           <button className="topbtn" onClick={() => nav('/')}>
-            {t('topbar.home')}
+            <HomeIcon />{t('topbar.home')}
           </button>
         )}
       </div>

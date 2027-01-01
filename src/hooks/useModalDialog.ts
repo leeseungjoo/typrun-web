@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled])';
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])';
 
 /** Tab 이 창 밖으로 나가지 않게 처음·끝에서 되돌린다. */
 function keepFocusInside(e: KeyboardEvent, box: HTMLElement): void {

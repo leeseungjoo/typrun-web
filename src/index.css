@@ -198,12 +198,12 @@ html:not(:lang(ko)) .tt-text {
 /* 타자 테스트 캐럿 — 현재 입력 위치 깜빡임 */
 .tt-caret {
   display: inline-block;
-  width: 2px;
-  height: 1.1em;
+  width: 3px;
+  height: 1.12em;
   vertical-align: text-bottom;
-  margin: 0 -1px;
-  background: #FFB84C;
-  border-radius: 1px;
+  margin: 0 -1.5px;
+  background: #ffb020;
+  border-radius: 2px;
   animation: tt-blink 1s steps(1) infinite;
 }
 @keyframes tt-blink {
@@ -249,6 +249,7 @@ html:not(:lang(ko)) .tt-text {
 .topbtn {
   @apply inline-flex items-center gap-1.5 px-4 max-sm:px-3 max-[359px]:px-2 py-2 rounded-full border border-white/20 bg-ink/55 backdrop-blur text-white/85 text-sm font-bold whitespace-nowrap shadow-lg transition hover:bg-ink/75 hover:text-white active:scale-95;
 }
+.topbtn svg { width: 16px; height: 16px; }
 .topbtn-event {
   @apply border-emerald-400/40 bg-emerald-400/15 text-emerald-200 hover:bg-emerald-400/25 hover:text-emerald-100;
 }

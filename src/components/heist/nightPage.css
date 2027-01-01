@@ -1,0 +1,188 @@
+/* 밤 도시 위의 글 화면 — 타자 테스트 · 레이스 · 내 기록 · 리더보드 · 랭킹이 같이 쓰는 부품
+   (2026-12-31 사장: "타자테스트, 랭킹 부분 디자인 정리해줘" — 배치만 정리하고 색과 재질은 메인·리그 선택과 같은 것을 쓴다).
+   제목(.hm-page-title) · 고르기(.hm-seg) · 동그란 단추(.hm-roundbtn) · 빨간 버튼(.hm-btn--go)은 heistMenu.css 에 있다. */
+.np-page {
+  --np-soft: rgba(255, 255, 255, 0.78);
+  --np-faint: rgba(255, 255, 255, 0.6);
+  --np-line: rgba(255, 255, 255, 0.14);
+  width: min(100%, 860px);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+  color: #fff;
+}
+
+/* ── 머리 ── */
+.np-page .hm-page-title { font-size: clamp(28px, 4.2vh, 42px); font-size: clamp(28px, 4.2dvh, 42px); word-break: keep-all; }
+.np-page .hm-page-sub { margin-top: 6px; font-size: 15px; color: var(--np-soft); }
+.np-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  margin-left: -4px;
+  padding-right: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  text-shadow: 0 2px 0 rgba(5, 7, 11, 0.6);
+}
+.np-back svg { width: 20px; height: 20px; }
+.np-back:hover { text-decoration: underline; text-underline-offset: 4px; }
+.np-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.np-chip {
+  flex: none;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(11, 16, 38, 0.86);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* 판 없이 풍경 위에 놓이는 작은 안내 글 — 알약 바탕이 있어야 건물과 겹쳐도 읽힌다 */
+.np-caption {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 5px 16px;
+  border-radius: 16px;
+  background: rgba(11, 16, 38, 0.82);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+  word-break: keep-all;
+}
+
+/* ── 판 — 뒤를 흐리게 하지 않는다: 꽃잎이 날리는 동안 매번 다시 흐려야 해서 느린 PC 가 버벅인다 ── */
+.np-panel {
+  border-radius: 22px;
+  background: rgba(11, 16, 38, 0.9);
+  border: 2px solid var(--np-line);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3), 0 20px 36px rgba(0, 0, 0, 0.34);
+}
+
+/* ── 고르기 · 단추 — 손가락으로 누르기 쉬운 높이로 ── */
+.np-page .hm-seg-btn { flex: 1 1 auto; justify-content: center; min-width: 52px; min-height: 40px; padding-block: 0; font-size: 15px; }
+.np-page .hm-seg-btn svg { width: 17px; height: 17px; }
+.np-page .hm-roundbtn { width: 46px; height: 46px; }
+.np-page .hm-roundbtn svg { width: 21px; height: 21px; }
+.np-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: rgba(11, 16, 38, 0.86);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: background-color 120ms ease-out, transform 100ms ease-out;
+}
+.np-btn svg { flex: none; width: 18px; height: 18px; }
+.np-btn:not(:disabled):hover { background: #1c2553; }
+.np-btn:not(:disabled):active { transform: translateY(3px); }
+/* 자판 키 이름 — 자판이 있는 기기에서만 보인다 */
+.np-key { display: none; padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, 0.18); font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.4; color: inherit; }
+@media (hover: hover) and (pointer: fine) {
+  .np-key { display: inline-block; }
+}
+.np-btn:focus-visible,
+.np-back:focus-visible,
+.np-close:focus-visible { outline: 3px solid var(--hm-teal); outline-offset: 3px; }
+
+/* ── 순위 — 1·2·3등은 금·은·동 메달, 나머지는 숫자 ── */
+.np-rank {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.6);
+}
+.np-rank[data-medal] { border: 2px solid var(--hm-ink); color: var(--hm-ink); font-weight: 900; }
+.np-rank[data-medal='1'] { background: var(--hm-amber); }
+.np-rank[data-medal='2'] { background: #d3daea; }
+.np-rank[data-medal='3'] { background: #de9560; }
+
+/* 1등에 견준 길이 — 가는 막대. 폰은 자리가 없어 숨긴다 */
+.np-bar { flex: none; display: inline-block; overflow: hidden; vertical-align: middle; width: 132px; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); }
+.np-bar i { display: block; height: 100%; border-radius: inherit; background: var(--hm-cream); opacity: 0.72; }
+.is-me .np-bar i { background: var(--hm-amber); opacity: 1; }
+@media (max-width: 767px) {
+  .np-bar { display: none; }
+}
+
+/* ── 프로필 그림 — 없으면 이름 첫 글자 ── */
+.np-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: hsl(var(--hue) 46% 42%);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.26);
+  color: #fff;
+  font-size: calc(var(--size) * 0.44);
+  font-weight: 800;
+  line-height: 1;
+}
+.np-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ── 창 — 폰 자판이 올라오거나 글이 길면 창째로 밀어 올린다 ── */
+.np-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 20px 16px;
+  background: rgba(4, 6, 18, 0.74);
+}
+.np-dialog {
+  position: relative;
+  width: 100%;
+  margin-block: auto;
+  padding: 22px;
+  border-radius: 24px;
+  background: var(--hm-ink);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.38), 0 24px 40px rgba(0, 0, 0, 0.45);
+}
+.np-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.8);
+  transition: background-color 120ms ease-out;
+}
+.np-close svg { width: 20px; height: 20px; }
+.np-close:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+@media (max-width: 480px) {
+  .np-page { padding-inline: 16px; }
+  .np-panel { border-radius: 20px; }
+  .np-page .hm-seg-btn { min-width: 0; padding-inline: 12px; font-size: 14px; }
+  .np-btn { padding: 0 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .np-btn,
+  .np-close { transition: none; }
+}

@@ -28,17 +28,17 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 py-12">
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12">
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="w-full max-w-sm"
+        className="card w-full max-w-md break-keep" /* 글이 배경의 건물과 겹치지 않게 판 위에 올린다 */
       >
         <h1 className="mb-2">
           <BrandLogo />
         </h1>
-        <p className="text-center text-white/40 text-sm mb-8">{t('auth.resetPassword')}</p>
+        <p className="text-center text-white/70 text-sm mb-6">{t('auth.resetPassword')}</p>
 
         {sent ? (
           <div className="text-center">
@@ -54,7 +54,7 @@ export default function ForgotPasswordPage() {
           </div>
         ) : (
           <form onSubmit={onSubmit} className="flex flex-col gap-3">
-            <p className="text-xs text-white/50 text-center mb-2 leading-relaxed">
+            <p className="text-xs text-white/70 text-center mb-2 leading-relaxed">
               {t('auth.forgotIntro1')}<br />{t('auth.forgotIntro2')}
             </p>
             <label className="block">
@@ -73,7 +73,7 @@ export default function ForgotPasswordPage() {
             <button type="submit" disabled={busy} className="btn-primary mt-2 disabled:opacity-50 disabled:cursor-not-allowed">
               {busy ? t('auth.sending') : t('auth.sendResetMail')}
             </button>
-            <button type="button" className="text-xs text-white/40 hover:text-white/70 mt-1" onClick={() => nav('/login')}>
+            <button type="button" className="text-xs text-white/60 hover:text-white mt-1" onClick={() => nav('/login')}>
               {t('auth.backToLogin')}
             </button>
           </form>

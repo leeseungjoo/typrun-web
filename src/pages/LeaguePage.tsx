@@ -7,6 +7,7 @@ import { readPracticeLang, rememberPracticeLang } from '../lib/practiceLang';
 import type { Category } from '../api/types';
 import CoverFlow from '../components/league/CoverFlow';
 import BannerSlot from '../components/BannerSlot';
+import { RefreshIcon } from '../components/heist/LineIcons';
 import '../components/heist/heistMenu.css';
 
 type Tab = 'practice' | 'ranking';
@@ -79,7 +80,7 @@ export default function LeaguePage() {
           <TabButton active={tab === 'practice'} onClick={() => setTab('practice')} label={t('league.practiceLeagueTab')} count={practice.length} />
         </div>
         <button onClick={() => setReloadKey((k) => k + 1)} className="hm-roundbtn" title={t('league.refresh')} aria-label={t('league.refresh')}>
-          <span aria-hidden>↻</span>
+          <RefreshIcon />
         </button>
       </div>
 

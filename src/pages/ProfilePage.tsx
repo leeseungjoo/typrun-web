@@ -339,7 +339,7 @@ export default function ProfilePage() {
 
       {/* 합성 이메일 경고 */}
       {synthetic && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-yellow-400/15 border border-yellow-400/40 text-yellow-100 text-sm leading-relaxed">
+        <div className="mb-4 px-4 py-3 rounded-xl bg-[#2f2c24]/95 border border-yellow-400/40 text-yellow-100 text-sm leading-relaxed">
           {t('profile.syntheticEmailWarning')}<br />
           <span className="text-yellow-100/80">
             {t('profile.syntheticEmailHint')}
@@ -356,7 +356,7 @@ export default function ProfilePage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.05 }}
         onSubmit={onSubmit}
-        className="space-y-4"
+        className="card space-y-4"
       >
         {/* 닉네임 */}
         <label className="block">
@@ -422,7 +422,7 @@ export default function ProfilePage() {
       {/* 로그아웃 */}
       <div className="mt-10 text-center">
         <button
-          className="text-xs text-white/40 hover:text-red-400"
+          className="px-5 py-2.5 rounded-full bg-[#0b1026]/80 text-xs text-white/75 hover:text-red-400"
           onClick={() => logout()}
         >
           {t('profile.logout')}

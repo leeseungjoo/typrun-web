@@ -13,7 +13,8 @@
 }
 
 /* ── 배경 ─────────────────────────────────────────────────────────
-   run = 달리는 화면(대기·종료) · page = 사이 화면(별 바탕 + 키아트) · quiet = 글·게임이 주인공 · none = 게임 화면(바탕색만) */
+   run = 달리는 화면(대기·종료) · page = 사이 화면(밤 도시 + 꽃잎) · calm = 글을 치는 화면 · quiet = 글·게임이 주인공
+   relics = 선생님·수업 화면(유물 그림) · none = 게임 화면(바탕색만). 주소로 나누는 규칙은 backdropTone.ts */
 .hm-backdrop {
   position: fixed;
   inset: 0;
@@ -32,11 +33,16 @@
   object-position: 35% 100%;
   user-select: none;
 }
+/* 사이 화면의 밤 도시(NightCity) — 풍경 한 장과 꽃잎. 그림을 다 받으면 부드럽게 나타난다 */
+.hm-city { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 500ms ease-out; }
+.hm-city.is-ready { opacity: 1; }
 @media (max-aspect-ratio: 5/4) { .hm-backdrop-art { object-position: 55% 100%; } }
 @media (max-aspect-ratio: 1/1) { .hm-backdrop-art { object-position: 62% 100%; } }
 @media (max-aspect-ratio: 3/4) { .hm-backdrop-art { object-position: 72% 100%; } }
 /* 그림 위에 놓이는 공용 카드(.card: 랭킹 표·프로필 등)는 글이 묻히지 않게 어둡게 깐다 */
 :root:has(.hm-backdrop) .card { background-color: rgba(11, 16, 38, 0.72); }
+/* 사이 화면의 밤 도시는 더 밝아서 더 덮는다. 꽃잎이 계속 날려 뒤 흐림은 매번 다시 계산된다 → 흐림 없이 */
+:root:has(.hm-backdrop[data-tone='page']) .card { background-color: rgba(11, 16, 38, 0.88); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .hm-backdrop-veil {
   position: absolute;
   inset: 0;
@@ -45,11 +51,20 @@
 .hm-backdrop[data-tone='run'] .hm-backdrop-veil {
   background: linear-gradient(180deg, rgba(7, 10, 28, 0.32) 0%, rgba(7, 10, 28, 0) 26%, rgba(7, 10, 28, 0) 84%, rgba(7, 10, 28, 0.38) 100%);
 }
+/* 사이 화면: 글은 가운데에 놓이므로 가운데를 더 덮고, 양옆의 거리는 메인과 비슷한 밝기로 남긴다 */
 .hm-backdrop[data-tone='page'] .hm-backdrop-veil {
-  background: linear-gradient(180deg, rgba(7, 10, 28, 0.7) 0%, rgba(7, 10, 28, 0.56) 55%, rgba(7, 10, 28, 0.74) 100%);
+  background:
+    radial-gradient(ellipse 48% 90% at 50% 50%, rgba(7, 10, 28, 0.5), rgba(7, 10, 28, 0) 100%),
+    linear-gradient(180deg, rgba(7, 10, 28, 0.46) 0%, rgba(7, 10, 28, 0.26) 50%, rgba(7, 10, 28, 0.46) 100%);
+}
+.hm-backdrop[data-tone='calm'] .hm-backdrop-veil {
+  background: linear-gradient(180deg, rgba(7, 10, 28, 0.5) 0%, rgba(7, 10, 28, 0.42) 50%, rgba(7, 10, 28, 0.58) 100%);
 }
 .hm-backdrop[data-tone='quiet'] .hm-backdrop-veil {
-  background: rgba(7, 10, 28, 0.88);
+  background: rgba(7, 10, 28, 0.84);
+}
+.hm-backdrop[data-tone='relics'] .hm-backdrop-veil {
+  background: linear-gradient(180deg, rgba(7, 10, 28, 0.7) 0%, rgba(7, 10, 28, 0.56) 55%, rgba(7, 10, 28, 0.74) 100%);
 }
 
 /* 하늘에서 제자리로 반짝이는 별 — 그림의 하늘 구간에만 뿌린다(transform 없음, opacity 만) */
@@ -380,6 +395,7 @@
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
   transition: background-color 120ms ease-out, transform 100ms ease-out;
 }
+.hm-roundbtn svg { width: 20px; height: 20px; }
 .hm-roundbtn:not(:disabled):hover { background: #1c2553; }
 .hm-roundbtn:not(:disabled):active { transform: translateY(3px); }
 .hm-roundbtn:disabled { opacity: 0.35; cursor: not-allowed; }

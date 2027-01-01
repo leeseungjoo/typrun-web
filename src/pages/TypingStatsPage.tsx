@@ -5,13 +5,15 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { typingApi, type TypingHistoryEntry, type TypingMyStats } from '../api/typing';
+import { TrophyIcon } from '../components/heist/HeistIcons';
+import { BackIcon, RefreshIcon } from '../components/heist/LineIcons';
+import '../components/heist/nightPage.css';
+import '../components/typing/typing.css';
 import SpeedTrend from '../components/typing/SpeedTrend';
 import TypingCardModal from '../components/typing/TypingCardModal';
 import type { CardInput } from '../lib/typingCardModel';
 import { fromServerRecent, summarizeTrend, type TrendLocale, type TrendSummary } from '../lib/typingTrend';
-
-const unit = (locale: string) => (locale === 'en' ? 'WPM' : '타수');
-const modeTag = (locale: string, mode: number) => `${locale === 'en' ? 'EN' : '한'} ${mode}s`;
+import { useEnterMotion } from '../lib/enterMotion';
 
 /** 타수 변화를 보여 줄 조건(언어 · 시간) 수 — 기록이 많은 것부터 */
 const TREND_GROUPS = 3;
@@ -37,83 +39,93 @@ function trendGroups(recent: readonly TypingHistoryEntry[]): TrendGroup[] {
     .slice(0, TREND_GROUPS);
 }
 
-function fmtTime(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return m > 0 ? `${m}m ${s}s` : `${s}s`;
-}
-
 export default function TypingStatsPage() {
   const nav = useNavigate();
   const { t } = useTranslation();
   const { user, loading } = useAuth();
   const [data, setData] = useState<TypingMyStats | null>(null);
   const [busy, setBusy] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
   const [cardInput, setCardInput] = useState<CardInput | null>(null);
 
   useEffect(() => {
     if (loading) return;
     if (!user) { setBusy(false); return; }
     setBusy(true);
+    setError(null);
     typingApi.myStats()
       .then(setData)
-      .catch(() => setData(null))
+      .catch((e) => {
+        setData(null);
+        setError(e instanceof Error ? e.message : String(e)); // 못 받은 것을 '기록이 없다'고 말하지 않는다
+      })
       .finally(() => setBusy(false));
-  }, [user, loading]);
+  }, [user, loading, tries]);
 
   const hasRecords = !!data && (data.pbs.length > 0 || data.recent.length > 0);
   const trends = data ? trendGroups(data.recent) : [];
   const trendUnit = (locale: string) => (locale === 'en' ? ` ${t('test.unitEn')}` : t('card.unitKo'));
+  const unit = (locale: string) => t(locale === 'en' ? 'test.unitEn' : 'test.unitKo');
+  const modeTag = (locale: string, mode: number) => `${t(locale === 'en' ? 'test.langEn' : 'test.langKo')} ${t('test.sec', { n: mode })}`;
+  const typedTime = (sec: number) =>
+    sec < 60 ? t('test.sec', { n: sec }) : t('stats.minSec', { m: Math.floor(sec / 60), s: sec % 60 });
+  const enter = useEnterMotion(0);
   const openCard = (r: TypingHistoryEntry) => {
     if (!user || (r.locale !== 'ko' && r.locale !== 'en')) return;
     setCardInput({ nickname: user.nickname, locale: r.locale, mode: r.mode, speed: r.speed, accuracy: r.accuracy, at: r.date });
   };
 
   return (
-    <div className="min-h-screen max-w-3xl mx-auto px-6 py-12">
-      <button className="text-white/45 text-sm hover:text-white mb-4" onClick={() => nav('/test')}>
-        ← {t('test.title')}
-      </button>
-      <div className="flex items-baseline justify-between mb-6">
-        <h1 className="font-impact text-4xl md:text-5xl tracking-wide">{t('stats.title')}</h1>
-        <span className="text-white/40 text-sm">{t('stats.thisMonth')}</span>
+    <div className="np-page">
+      <button type="button" className="np-back" onClick={() => nav('/test')}><BackIcon />{t('test.title')}</button>
+      <div className="np-head">
+        <h1 className="hm-page-title">{t('stats.title')}</h1>
+        <span className="np-chip">{t('stats.thisMonth')}</span>
       </div>
 
       {/* 비로그인 */}
       {!loading && !user && (
-        <div className="card text-center py-10">
-          <p className="text-white/70 mb-4">{t('stats.loginRequired')}</p>
-          <button className="btn-primary" onClick={() => nav('/login', { state: { from: '/test/stats' } })}>
+        <div className="np-panel my-empty">
+          <p>{t('stats.loginRequired')}</p>
+          <button type="button" className="btn-primary" onClick={() => nav('/login', { state: { from: '/test/stats' } })}>
             {t('stats.login')}
           </button>
         </div>
       )}
 
-      {user && busy && <div className="text-white/40 text-center py-10">···</div>}
+      {user && busy && <div className="np-panel my-empty">···</div>}
 
-      {user && !busy && !hasRecords && (
-        <div className="card text-center py-10">
-          <p className="text-white/60 mb-4">{t('stats.empty')}</p>
-          <button className="btn-primary" onClick={() => nav('/test')}>{t('stats.goTest')}</button>
+      {user && !busy && error && (
+        <div className="np-panel my-empty">
+          <p>{t('rankings.errorPrefix', { msg: error })}</p>
+          <button type="button" className="np-btn" onClick={() => setTries((n) => n + 1)}><RefreshIcon />{t('rankings.retry')}</button>
+        </div>
+      )}
+
+      {user && !busy && !error && !hasRecords && (
+        <div className="np-panel my-empty">
+          <p>{t('stats.empty')}</p>
+          <button type="button" className="btn-primary" onClick={() => nav('/test')}>{t('stats.goTest')}</button>
         </div>
       )}
 
       {user && !busy && hasRecords && data && (
-        <div className="flex flex-col gap-8">
+        <motion.div {...enter} className="my-stack">
           {/* 요약 */}
-          <div className="grid grid-cols-2 gap-3">
-            <Summary label={t('stats.tests')} value={data.summary.tests} />
-            <Summary label={t('stats.timeTyping')} value={fmtTime(data.summary.seconds)} />
+          <div className="np-panel my-sum">
+            <div><b>{data.summary.tests}</b>{t('stats.tests')}</div>
+            <div><b>{typedTime(data.summary.seconds)}</b>{t('stats.timeTyping')}</div>
           </div>
 
           {/* 타수 변화 — 같은 조건으로 두 번 이상 잰 것만 */}
           {trends.length > 0 && (
-            <section>
-              <h2 className="text-white/55 text-sm font-bold mb-1">{t('trend.title')}</h2>
-              <p className="text-white/40 text-xs mb-3">{t('trend.hint')}</p>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <section className="np-panel my-section">
+              <h2>{t('trend.title')}</h2>
+              <p>{t('trend.hint')}</p>
+              <div className="my-grid my-trends">
                 {trends.map((g) => (
-                  <div key={`${g.locale}-${g.mode}`} className="card !p-4">
+                  <div key={`${g.locale}-${g.mode}`} className="my-tile">
                     <SpeedTrend summary={g.summary} unit={trendUnit(g.locale)} source="account" label={modeTag(g.locale, g.mode)} />
                   </div>
                 ))}
@@ -123,26 +135,15 @@ export default function TypingStatsPage() {
 
           {/* PB 그리드 */}
           {data.pbs.length > 0 && (
-            <section>
-              <h2 className="text-white/55 text-sm font-bold mb-3">{t('stats.pb')}</h2>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            <section className="np-panel my-section">
+              <h2>{t('stats.pb')}</h2>
+              <div className="my-grid grid-cols-2 md:grid-cols-3">
                 {data.pbs.map((pb) => (
-                  <motion.div
-                    key={`${pb.locale}-${pb.mode}`}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="card !p-4"
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-bold text-white/55">{modeTag(pb.locale, pb.mode)}</span>
-                      <span className="text-[10px] text-accent font-bold">#{pb.rank_no}</span>
-                    </div>
-                    <div className="font-impact text-4xl text-white tabular-nums leading-none">{pb.speed}</div>
-                    <div className="text-[10px] text-white/40 mt-0.5">{unit(pb.locale)}</div>
-                    <div className="text-xs text-white/55 mt-2 tabular-nums">
-                      {pb.accuracy}% · {t('stats.plays', { count: pb.play_count })}
-                    </div>
-                  </motion.div>
+                  <article key={`${pb.locale}-${pb.mode}`} className="my-tile my-pb">
+                    <header>{modeTag(pb.locale, pb.mode)} <b>#{pb.rank_no}</b></header>
+                    <p className="my-speed"><b>{pb.speed}</b>{unit(pb.locale)}</p>
+                    <footer>{pb.accuracy}% · {t('stats.plays', { count: pb.play_count })}</footer>
+                  </article>
                 ))}
               </div>
             </section>
@@ -150,38 +151,35 @@ export default function TypingStatsPage() {
 
           {/* 최근 이력 */}
           {data.recent.length > 0 && (
-            <section>
-              <h2 className="text-white/55 text-sm font-bold mb-3">{t('stats.recent')}</h2>
-              <div className="card !p-0 overflow-x-auto">
-                <table className="w-full text-sm whitespace-nowrap">
-                  <thead className="text-white/40 text-xs border-b border-white/10">
+            <section className="np-panel lb-panel my-section my-recent-box">
+              <h2>{t('stats.recent')}</h2>
+              <div className="overflow-x-auto">
+                <table className="lb-table my-recent">
+                  <thead>
                     <tr>
-                      <th className="text-left font-medium pl-3 pr-1.5 md:px-4 py-2.5">{t('stats.mode')}</th>
-                      <th className="text-right font-medium px-1.5 md:px-3 py-2.5">{t('stats.speed')}</th>
-                      <th className="text-right font-medium px-1.5 md:px-3 py-2.5">{t('stats.accuracy')}</th>
-                      <th className="text-right font-medium px-1.5 md:px-3 py-2.5">{t('stats.date')}</th>
-                      <th className="text-right font-medium pl-1.5 pr-3 md:px-4 py-2.5">{t('card.rowButton')}</th>
+                      <th>{t('stats.mode')}</th>
+                      <th className="is-num">{t('stats.speed')}</th>
+                      <th className="is-num">{t('stats.accuracy')}</th>
+                      <th className="is-num is-wide">{t('stats.date')}</th>
+                      <th className="is-num">{t('card.rowButton')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.recent.map((r, i) => (
-                      <tr key={i} className="border-b border-white/5 last:border-0">
-                        <td className="pl-3 pr-1.5 md:px-4 py-2.5 text-white/70">{modeTag(r.locale, r.mode)}</td>
-                        <td className="px-1.5 md:px-3 py-2.5 text-right tabular-nums text-white font-semibold">
-                          {r.speed} <span className="text-white/35 text-xs">{unit(r.locale)}</span>
+                      <tr key={i}>
+                        <td>
+                          {modeTag(r.locale, r.mode)}
+                          <small className="my-date">{new Date(r.date).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' })}</small>
                         </td>
-                        <td className="px-1.5 md:px-3 py-2.5 text-right tabular-nums text-white/70">{r.accuracy}%</td>
-                        <td className="px-1.5 md:px-3 py-2.5 text-right text-white/45 text-xs">
-                          {/* 폰에서는 월·일만 — 다섯 칸이 한 줄에 들어가게 */}
-                          <span className="md:hidden">{new Date(r.date).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' })}</span>
-                          <span className="hidden md:inline">{new Date(r.date).toLocaleDateString()}</span>
-                        </td>
-                        <td className="pl-1.5 pr-3 md:px-4 py-1.5 text-right">
+                        <td className="is-num lb-speed"><b>{r.speed}</b> <span>{unit(r.locale)}</span></td>
+                        <td className="is-num">{r.accuracy}%</td>
+                        <td className="is-num is-wide">{new Date(r.date).toLocaleDateString()}</td>
+                        <td className="is-num">
                           <button
                             type="button"
                             onClick={() => openCard(r)}
                             aria-label={t('card.rowAria', { speed: `${r.speed}${trendUnit(r.locale)}` })}
-                            className="px-2.5 py-1 rounded-full border border-accent/50 text-accent text-xs font-bold hover:bg-accent/10"
+                            className="lb-link"
                           >
                             {t('card.rowGet')}
                           </button>
@@ -195,23 +193,12 @@ export default function TypingStatsPage() {
           )}
 
           <div className="flex justify-center">
-            <button className="btn-ghost" onClick={() => nav('/test/leaderboard')}>
-              {t('result.leaderboard')}
-            </button>
+            <button type="button" className="np-btn" onClick={() => nav('/test/leaderboard')}><TrophyIcon />{t('result.leaderboard')}</button>
           </div>
-        </div>
+        </motion.div>
       )}
 
       {cardInput && <TypingCardModal input={cardInput} onClose={() => setCardInput(null)} />}
-    </div>
-  );
-}
-
-function Summary({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="card text-center py-5">
-      <div className="font-impact text-3xl text-accent tabular-nums leading-none">{value}</div>
-      <div className="text-xs text-white/45 mt-1.5">{label}</div>
     </div>
   );
 }

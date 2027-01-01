@@ -6,6 +6,7 @@ import { typingLang } from '../../lib/leagueList';
 import { TrophyIcon } from '../heist/HeistIcons';
 import { leagueArtSrc } from './leagueArt';
 import '../heist/heistMenu.css';
+import '../heist/nightPage.css';
 
 // 아이팟 커버플로우 스타일 리그 갤러리 — 좌우 슬라이딩, 중앙 카드 강조(3D 원근).
 // 조작: ←/→ 버튼 · 좌우 스와이프(드래그) · 옆 카드 클릭(중앙으로) · 중앙 카드 클릭(입장) · 키보드 ←/→.
@@ -188,7 +189,7 @@ export default function CoverFlow({ items, isRanking, onEnter, onRanking }: Cove
         </div>
         <NavArrow dir="next" disabled={active === items.length - 1} onClick={() => go(1)} />
       </div>
-      <p className="text-center text-[11px] text-white/60 mt-2 [word-break:keep-all]">{t('league.coverFlowHint')}</p>
+      <p className="np-caption mt-3">{t('league.coverFlowHint')}</p>
     </div>
   );
 }

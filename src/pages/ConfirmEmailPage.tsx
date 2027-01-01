@@ -44,7 +44,7 @@ export default function ConfirmEmailPage() {
         </h1>
         <p className="text-white/60 text-sm mb-6">{t('auth.emailChangeTitle')}</p>
 
-        {/* 글이 배경 그림(도둑 얼굴)과 겹치지 않게 판 위에 올린다 */}
+        {/* 글이 배경의 건물과 겹치지 않게 판 위에 올린다 */}
         <div className="card break-keep">
           {done ? (
             <div role="status">

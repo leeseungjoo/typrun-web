@@ -40,11 +40,13 @@ export default function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-6 gap-4">
-        <p className="text-red-400">{t('auth.invalidAccessNoToken')}</p>
-        <button className="btn-ghost" onClick={() => nav('/forgot-password')}>
-          {t('auth.requestResetAgain')}
-        </button>
+      <div className="min-h-screen flex flex-col items-center justify-center px-4">
+        <div className="card flex flex-col items-center gap-4 text-center break-keep">
+          <p className="text-red-400">{t('auth.invalidAccessNoToken')}</p>
+          <button className="btn-ghost" onClick={() => nav('/forgot-password')}>
+            {t('auth.requestResetAgain')}
+          </button>
+        </div>
       </div>
     );
   }
@@ -52,17 +54,17 @@ export default function ResetPasswordPage() {
   const mismatch = passwordConfirm.length > 0 && password !== passwordConfirm;
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 py-12">
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12">
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="w-full max-w-sm"
+        className="card w-full max-w-md break-keep" /* 글이 배경의 건물과 겹치지 않게 판 위에 올린다 */
       >
         <h1 className="mb-2">
           <BrandLogo />
         </h1>
-        <p className="text-center text-white/40 text-sm mb-8">{t('auth.newPasswordTitle')}</p>
+        <p className="text-center text-white/70 text-sm mb-6">{t('auth.newPasswordTitle')}</p>
 
         <form onSubmit={onSubmit} className="flex flex-col gap-3">
           <label className="block">
@@ -103,7 +105,7 @@ export default function ResetPasswordPage() {
           <button type="submit" disabled={busy} className="btn-primary mt-2 disabled:opacity-50 disabled:cursor-not-allowed">
             {busy ? t('auth.changing') : t('auth.changePassword')}
           </button>
-          <button type="button" className="text-xs text-white/40 hover:text-white/70 mt-1" onClick={() => nav('/login')}>
+          <button type="button" className="text-xs text-white/60 hover:text-white mt-1" onClick={() => nav('/login')}>
             {t('auth.backToLogin')}
           </button>
         </form>
